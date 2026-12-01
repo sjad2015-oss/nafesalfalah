@@ -1,0 +1,2599 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>منصة التدريب التفاعلية لاختبار نافس — مدارس الفلاح</title>
+
+    <!-- خطوط عربية واضحة للسبورة الذكية والأجهزة اللوحية -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+
+    <!-- أيقونات Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Three.js للبيئة ثلاثية الأبعاد 3D (يُحمّل بأمان مع بديل تلقائي عند تعذر WebGL) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        falah: {
+                            green: '#0B3B2E',
+                            greenLight: '#145845',
+                            greenSoft: '#EAF3F0',
+                            gold: '#C59B43',
+                            goldLight: '#DFBE73',
+                            goldSoft: '#FBF6EB',
+                            cream: '#F7F8F5'
+                        }
+                    },
+                    fontFamily: {
+                        cairo: ['Cairo', 'Tahoma', 'Arial', 'sans-serif'],
+                        tajawal: ['Tajawal', 'Tahoma', 'Arial', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            font-family: 'Cairo', 'Tajawal', Tahoma, sans-serif;
+            background-color: #F4F6F3;
+            color: #1E293B;
+            overflow-x: hidden;
+        }
+
+        /* تكبير الخطوط للسبورة الذكية */
+        body.smartboard-zoom .q-title {
+            font-size: 1.9rem !important;
+            line-height: 1.75 !important;
+        }
+        body.smartboard-zoom .q-passage {
+            font-size: 1.45rem !important;
+            line-height: 1.95 !important;
+        }
+        body.smartboard-zoom .q-option-text {
+            font-size: 1.45rem !important;
+        }
+
+        /* حركات الانتقال والتفاعل */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .view-animate {
+            animation: fadeUp 0.28s ease-out forwards;
+        }
+
+        @keyframes shakeAnim {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-7px); }
+            40% { transform: translateX(7px); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(5px); }
+        }
+        .shake-box {
+            animation: shakeAnim 0.38s ease-in-out;
+        }
+
+        @keyframes popAnim {
+            0% { transform: scale(0.97); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+        .pop-box {
+            animation: popAnim 0.3s ease-out;
+        }
+
+        @keyframes floatAstronaut {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .astronaut-bob {
+            animation: floatAstronaut 2.8s ease-in-out infinite;
+        }
+
+        .planet-node {
+            cursor: pointer;
+            transition: transform 0.2s ease, filter 0.2s ease;
+        }
+        .planet-node:hover {
+            filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.95));
+        }
+
+        /* حاوية الغابة ثلاثية الأبعاد */
+        #forest3dContainer {
+            width: 100%;
+            height: 490px;
+            position: relative;
+            cursor: grab;
+            touch-action: none;
+        }
+        #forest3dContainer:active {
+            cursor: grabbing;
+        }
+        @media (max-width: 640px) {
+            #forest3dContainer {
+                height: 360px;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-falah-gold selection:text-white">
+
+    <!-- ========================================================= -->
+    <!-- 1. الشريط العلوي (Header) بهوية مدارس الفلاح -->
+    <!-- ========================================================= -->
+    <header class="bg-falah-green text-white shadow-xl border-b-4 border-falah-gold sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+
+            <!-- الشعار الرسمي وعنوان المنصة -->
+            <div onclick="window.switchTab('intro')" class="flex items-center gap-3 cursor-pointer group">
+                <div class="w-12 h-12 rounded-2xl bg-white p-1.5 shadow-md border-2 border-falah-gold flex items-center justify-center overflow-hidden shrink-0 transition-transform group-hover:scale-105">
+                    <img id="headerLogoImg" src="" alt="شعار مدارس الفلاح" class="hidden w-full h-full object-contain">
+                    <svg id="headerLogoSvg" viewBox="0 0 120 110" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                        <polygon points="60,4 64,20 80,14 68,26 84,30 68,34 80,46 64,40 60,56 56,40 40,46 52,34 36,30 52,26 40,14 56,20" fill="#C59B43"/>
+                        <circle cx="60" cy="30" r="3" fill="#FFFFFF"/>
+                        <path d="M22,48 Q42,44 60,56 Q78,44 98,48 L98,84 Q78,80 60,92 Q42,80 22,84 Z" fill="#0B3B2E"/>
+                        <path d="M60,56 L60,92" stroke="#FFFFFF" stroke-width="2"/>
+                        <path d="M14,54 L14,90 Q40,86 60,99 Q80,86 106,90 L106,54" fill="none" stroke="#C59B43" stroke-width="5" stroke-linecap="round"/>
+                        <path d="M24,96 Q44,93 60,104 Q76,93 96,96" fill="none" stroke="#C59B43" stroke-width="4" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-base sm:text-xl text-white leading-tight">منصة التدريب التفاعلية لاختبار نافس</h1>
+                    <p class="text-xs text-falah-goldLight font-tajawal font-bold">مدارس الفلاح • الاختبارات الوطنية</p>
+                </div>
+            </div>
+
+            <!-- أزرار التنقل بين الأقسام الخمسة -->
+            <nav aria-label="التنقل الرئيسي" class="flex flex-wrap items-center gap-1.5 bg-black/25 p-1.5 rounded-2xl border border-white/10 order-3 xl:order-2 w-full xl:w-auto justify-center">
+                <button type="button" data-tab="intro" onclick="window.switchTab('intro')" id="nav-btn-intro"
+                    class="nav-tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5 bg-falah-gold text-falah-green shadow-md cursor-pointer">
+                    <i class="fa-solid fa-house"></i>
+                    <span>المقدمة</span>
+                </button>
+                <button type="button" data-tab="about" onclick="window.switchTab('about')" id="nav-btn-about"
+                    class="nav-tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5 text-white/90 hover:bg-white/10 cursor-pointer">
+                    <i class="fa-solid fa-book-open"></i>
+                    <span>التعريف والمعايير</span>
+                </button>
+                <button type="button" data-tab="training" onclick="window.switchTab('training')" id="nav-btn-training"
+                    class="nav-tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5 text-white/90 hover:bg-white/10 cursor-pointer">
+                    <i class="fa-solid fa-chalkboard-user"></i>
+                    <span>التدريب التفاعلي</span>
+                </button>
+                <button type="button" data-tab="adventures" onclick="window.switchTab('adventures')" id="nav-btn-adventures"
+                    class="nav-tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5 text-white/90 hover:bg-white/10 cursor-pointer">
+                    <i class="fa-solid fa-compass text-amber-300"></i>
+                    <span>مغامرات نافس</span>
+                </button>
+                <button type="button" data-tab="challenge" onclick="window.switchTab('challenge')" id="nav-btn-challenge"
+                    class="nav-tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5 text-white/90 hover:bg-white/10 cursor-pointer">
+                    <i class="fa-solid fa-trophy text-amber-300"></i>
+                    <span>تحدي نافس</span>
+                </button>
+            </nav>
+
+            <!-- أدوات السبورة الذكية والصوت والمشاركة -->
+            <div class="flex items-center gap-1.5 sm:gap-2 order-2 xl:order-3">
+                <button type="button" onclick="window.toggleAudioMute()" title="تشغيل / كتم المؤثرات الصوتية"
+                    class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 transition cursor-pointer">
+                    <i id="audioMuteIcon" class="fa-solid fa-volume-high"></i>
+                </button>
+
+                <button type="button" onclick="window.toggleFontZoom()" id="fontZoomBtn" title="تكبير الخط للسبورة الذكية"
+                    class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 transition cursor-pointer">
+                    <i class="fa-solid fa-magnifying-glass-plus"></i>
+                </button>
+
+                <button type="button" onclick="window.toggleFullscreenMode()" title="ملء الشاشة"
+                    class="hidden sm:inline-flex p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 transition cursor-pointer">
+                    <i class="fa-solid fa-expand"></i>
+                </button>
+
+                <button type="button" onclick="window.copyShareUrl()" title="نسخ رابط المنصة للمشاركة عبر الواتساب"
+                    class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition cursor-pointer">
+                    <i class="fa-solid fa-share-nodes text-falah-goldLight"></i>
+                    <span class="hidden md:inline">مشاركة</span>
+                </button>
+
+                <button type="button" onclick="window.exportHtmlFile()" title="تصدير ملف index.html لرفعه على GitHub Pages"
+                    class="hidden sm:inline-flex px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs sm:text-sm font-bold items-center gap-1.5 transition cursor-pointer">
+                    <i class="fa-solid fa-download text-falah-goldLight"></i>
+                    <span class="hidden md:inline">تصدير</span>
+                </button>
+
+                <button type="button" onclick="window.openAddQuestionModal()"
+                    class="px-3 py-2 rounded-xl bg-falah-gold hover:bg-falah-goldLight text-falah-green font-extrabold text-xs sm:text-sm shadow-lg transition flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-plus-circle"></i>
+                    <span>إضافة سؤال</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- 2. المحتوى الرئيسي للمنصة -->
+    <!-- ========================================================= -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 sm:py-8">
+
+        <!-- ********************************************************* -->
+        <!-- القسم الأول: المقدمة (Intro) -->
+        <!-- ********************************************************* -->
+        <section id="section-intro" class="tab-section view-animate">
+            <div class="bg-white rounded-3xl shadow-xl border border-slate-200/90 overflow-hidden">
+                <div class="h-3 bg-gradient-to-l from-falah-green via-falah-gold to-falah-green"></div>
+
+                <div class="p-6 sm:p-12 text-center relative">
+                    <!-- شعار مدارس الفلاح الرسمي -->
+                    <div class="max-w-md mx-auto mb-6">
+                        <div class="bg-falah-cream rounded-3xl p-6 sm:p-8 border-2 border-falah-gold/40 shadow-lg inline-block w-full">
+                            <img id="introLogoImg" src="" alt="شعار مدارس الفلاح" class="hidden max-h-48 mx-auto object-contain rounded-xl mb-2">
+
+                            <div id="introLogoSvg" class="flex flex-col items-center justify-center">
+                                <svg viewBox="0 0 360 220" class="w-full max-w-[310px] h-auto mx-auto" xmlns="http://www.w3.org/2000/svg">
+                                    <g transform="translate(180, 36)">
+                                        <polygon points="0,-32 6,-10 26,-22 12,-4 34,0 12,4 26,22 6,10 0,32 -6,10 -26,22 -12,4 -34,0 -12,-4 -26,-22 -6,-10" fill="#C59B43"/>
+                                        <polygon points="0,-18 4,-4 18,0 4,4 0,18 -4,4 -18,0 -4,-4" fill="#DFBE73"/>
+                                        <circle cx="0" cy="0" r="3.5" fill="#FFFFFF"/>
+                                    </g>
+                                    <path d="M114,58 Q148,54 180,72 Q212,54 246,58 L246,115 Q212,110 180,128 Q148,110 114,115 Z" fill="#0B3B2E"/>
+                                    <path d="M180,72 L180,128" stroke="#FFFFFF" stroke-width="2.5"/>
+                                    <path d="M103,65 L103,122 Q144,117 180,136 Q216,117 257,122 L257,65" fill="none" stroke="#C59B43" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <path d="M93,72 L93,129 Q140,124 180,145 Q220,124 267,129 L267,72" fill="none" stroke="#C59B43" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <text x="180" y="177" text-anchor="middle" fill="#0B3B2E" font-family="Cairo, Tahoma, sans-serif" font-weight="900" font-size="33">مدارس الفلاح</text>
+                                    <line x1="65" y1="194" x2="112" y2="194" stroke="#C59B43" stroke-width="2"/>
+                                    <text x="180" y="198" text-anchor="middle" fill="#C59B43" font-family="Tajawal, Tahoma, sans-serif" font-weight="800" font-size="13" letter-spacing="2.5">ALFALAH SCHOOLS</text>
+                                    <line x1="248" y1="194" x2="295" y2="194" stroke="#C59B43" stroke-width="2"/>
+                                    <text x="180" y="215" text-anchor="middle" fill="#0B3B2E" font-family="Tajawal, Tahoma, sans-serif" font-weight="700" font-size="12.5">أصالة تبني القيم .. وريادة تصنع المستقبل</text>
+                                </svg>
+                            </div>
+
+                            <div class="mt-3 pt-3 border-t border-slate-200/80 flex items-center justify-center gap-2">
+                                <label for="schoolLogoUpload"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white hover:bg-falah-greenSoft text-falah-green border border-slate-300 text-xs font-bold cursor-pointer transition">
+                                    <i class="fa-solid fa-image text-falah-gold"></i>
+                                    <span>تخصيص صورة الشعار</span>
+                                </label>
+                                <input type="file" id="schoolLogoUpload" accept="image/*" class="hidden" onchange="window.uploadSchoolLogo(event)">
+                            </div>
+                        </div>
+                    </div>
+
+                    <span class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-falah-goldSoft border border-falah-gold/40 text-falah-green text-xs sm:text-sm font-extrabold mb-4">
+                        <i class="fa-solid fa-award text-falah-gold"></i>
+                        <span>التهيئة والتدريب التفاعلي للاختبارات الوطنية — المملكة العربية السعودية</span>
+                    </span>
+
+                    <h2 class="text-2xl sm:text-4xl font-black text-falah-green mb-4 leading-tight">
+                        منصة التدريب التفاعلية لاختبار <span class="text-falah-gold">«نافس»</span>
+                    </h2>
+
+                    <p class="text-slate-600 font-tajawal text-base sm:text-xl max-w-3xl mx-auto leading-relaxed mb-8">
+                        بيئة تعليمية تفاعلية متكاملة مهيأة للعرض على <strong>السبورة الذكية</strong> ومشاركتها مع المعلمين والطلاب؛ تجمع بين التدريب المنهجي، والتعلم باللعب في <strong>مغامرات نافس</strong>، والمنافسة الصفية في <strong>تحدي نافس</strong>.
+                    </p>
+
+                    <!-- بطاقات الانتقال السريع الأربع -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-6xl mx-auto mb-8 text-right">
+                        <div onclick="window.switchTab('about')" class="cursor-pointer group p-5 rounded-2xl bg-slate-50 hover:bg-falah-greenSoft border-2 border-slate-200 hover:border-falah-green transition shadow-xs">
+                            <div class="w-12 h-12 rounded-2xl bg-falah-green text-falah-gold flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition">
+                                <i class="fa-solid fa-book-open"></i>
+                            </div>
+                            <h3 class="font-extrabold text-lg text-falah-green mb-1">التعريف والمعايير</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 font-tajawal">أهداف اختبارات نافس، الصفوف المستهدفة، ومعايير الرياضيات والعلوم والقراءة.</p>
+                        </div>
+
+                        <div onclick="window.switchTab('training')" class="cursor-pointer group p-5 rounded-2xl bg-falah-greenSoft/75 hover:bg-falah-greenSoft border-2 border-falah-green/20 hover:border-falah-green transition shadow-xs">
+                            <div class="w-12 h-12 rounded-2xl bg-falah-green text-falah-gold flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition">
+                                <i class="fa-solid fa-chalkboard-user"></i>
+                            </div>
+                            <h3 class="font-extrabold text-lg text-falah-green mb-1">التدريب التفاعلي</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 font-tajawal">بنك أسئلة تفاعلي مع علامة الصح الخضراء وتلميحات فورية وإضافة أسئلة جديدة.</p>
+                        </div>
+
+                        <div onclick="window.switchTab('adventures')" class="cursor-pointer group p-5 rounded-2xl bg-falah-goldSoft/85 hover:bg-falah-goldSoft border-2 border-falah-gold/30 hover:border-falah-gold transition shadow-xs">
+                            <div class="w-12 h-12 rounded-2xl bg-falah-gold text-falah-green flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition">
+                                <i class="fa-solid fa-compass"></i>
+                            </div>
+                            <h3 class="font-extrabold text-lg text-falah-green mb-1">مغامرات نافس</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 font-tajawal">رحلة 3D في غابة المعرفة (20 سؤالاً) ورحلة الفضاء (15 كوكباً) في مادة العلوم.</p>
+                        </div>
+
+                        <div onclick="window.switchTab('challenge')" class="cursor-pointer group p-5 rounded-2xl bg-falah-greenSoft/75 hover:bg-falah-greenSoft border-2 border-falah-green/20 hover:border-falah-green transition shadow-xs">
+                            <div class="w-12 h-12 rounded-2xl bg-falah-green text-falah-gold flex items-center justify-center text-xl mb-3 group-hover:scale-110 transition">
+                                <i class="fa-solid fa-trophy"></i>
+                            </div>
+                            <h3 class="font-extrabold text-lg text-falah-green mb-1">تحدي نافس</h3>
+                            <p class="text-xs sm:text-sm text-slate-600 font-tajawal">مسابقة ثنائية بـ 30 سؤالاً في العلوم ومؤقت 30 ثانية لكل سؤال بين متنافسين.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ********************************************************* -->
+        <!-- القسم الثاني: التعريف بالاختبار والمعايير (About & Standards) -->
+        <!-- ********************************************************* -->
+        <section id="section-about" class="tab-section hidden view-animate space-y-6">
+            <div class="bg-white rounded-3xl shadow-lg border border-slate-200/90 p-6 sm:p-9">
+                <div class="flex flex-wrap items-center justify-between gap-4 border-b-2 border-falah-gold/30 pb-5 mb-6">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-14 h-14 rounded-2xl bg-falah-green text-falah-gold flex items-center justify-center text-2xl shadow-md">
+                            <i class="fa-solid fa-landmark"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-xl sm:text-2xl font-black text-falah-green">التعريف بالاختبارات الوطنية (نافس)</h2>
+                            <p class="text-xs sm:text-sm text-slate-500 font-tajawal font-bold">هيئة تقويم التعليم والتدريب بالشراكة مع وزارة التعليم</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="window.switchTab('training')"
+                        class="px-5 py-2.5 rounded-xl bg-falah-green hover:bg-falah-greenLight text-white font-bold text-sm shadow transition flex items-center gap-2 cursor-pointer">
+                        <span>الانتقال للتدريب التفاعلي</span>
+                        <i class="fa-solid fa-arrow-left text-falah-goldLight"></i>
+                    </button>
+                </div>
+
+                <p class="text-slate-700 font-tajawal text-base sm:text-lg leading-relaxed mb-7 bg-falah-cream p-5 rounded-2xl border-r-4 border-falah-gold">
+                    تُعدّ اختبارات <strong>«نافس»</strong> اختبارات وطنية دورية تُطبق على طلبة المدارس في المملكة العربية السعودية لقياس مستوى التحصيل التعليمي في المهارات الأساسية، وتحفيز التميز والتنافس الإيجابي بين المدارس ومكاتب وإدارات التعليم، وتوفير مؤشرات موثوقة تدعم مستهدفات <strong>رؤية المملكة 2030</strong> في برنامج تنمية القدرات البشرية.
+                </p>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-falah-greenSoft/50 rounded-2xl p-6 border border-falah-green/15">
+                        <h3 class="font-extrabold text-falah-green text-lg sm:text-xl mb-4 flex items-center gap-2.5">
+                            <i class="fa-solid fa-bullseye text-falah-gold"></i>
+                            <span>أهداف اختبارات نافس</span>
+                        </h3>
+                        <ul class="space-y-3 text-sm sm:text-base text-slate-700 font-tajawal">
+                            <li class="flex items-start gap-2.5"><i class="fa-solid fa-circle-check text-falah-green mt-1"></i><span>تقويم التحصيل التعليمي لطلبة المدارس وقياس نواتج التعلم بدقة وموضوعية.</span></li>
+                            <li class="flex items-start gap-2.5"><i class="fa-solid fa-circle-check text-falah-green mt-1"></i><span>تحفيز التميز والتنافس الإيجابي بين المدارس للارتقاء بجودة العملية التعليمية.</span></li>
+                            <li class="flex items-start gap-2.5"><i class="fa-solid fa-circle-check text-falah-green mt-1"></i><span>تزويد المعلمين وأولياء الأمور وصناع القرار بمؤشرات أداء واضحة للتطوير.</span></li>
+                            <li class="flex items-start gap-2.5"><i class="fa-solid fa-circle-check text-falah-green mt-1"></i><span>قياس مدى تحقق مستهدفات برنامج تنمية القدرات البشرية.</span></li>
+                        </ul>
+                    </div>
+
+                    <div class="bg-falah-goldSoft/60 rounded-2xl p-6 border border-falah-gold/30">
+                        <h3 class="font-extrabold text-falah-green text-lg sm:text-xl mb-4 flex items-center gap-2.5">
+                            <i class="fa-solid fa-users-rectangle text-falah-gold"></i>
+                            <span>الصفوف المستهدفة ومجالات التقييم</span>
+                        </h3>
+                        <div class="space-y-3 font-tajawal">
+                            <div class="bg-white p-3.5 rounded-xl border border-falah-gold/30">
+                                <span class="font-extrabold text-falah-green block">1. الصف الثالث الابتدائي:</span>
+                                <span class="text-sm text-slate-600">يقيس المهارات التأسيسية في <strong>القراءة</strong> و<strong>الرياضيات</strong>.</span>
+                            </div>
+                            <div class="bg-white p-3.5 rounded-xl border border-falah-gold/30">
+                                <span class="font-extrabold text-falah-green block">2. الصف السادس الابتدائي:</span>
+                                <span class="text-sm text-slate-600">يقيس نواتج التعلم في <strong>القراءة</strong>، <strong>الرياضيات</strong>، و<strong>العلوم</strong>.</span>
+                            </div>
+                            <div class="bg-white p-3.5 rounded-xl border border-falah-gold/30">
+                                <span class="font-extrabold text-falah-green block">3. الصف الثالث المتوسط:</span>
+                                <span class="text-sm text-slate-600">يقيس المهارات المتقدمة في <strong>القراءة</strong>، <strong>الرياضيات</strong>، و<strong>العلوم</strong>.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-3xl shadow-lg border border-slate-200/90 p-6 sm:p-9">
+                <h3 class="text-xl sm:text-2xl font-black text-falah-green mb-6 flex items-center gap-3">
+                    <i class="fa-solid fa-list-check text-falah-gold"></i>
+                    <span>المعايير والمهارات المستهدفة في كل مجال</span>
+                </h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="rounded-2xl border-2 border-falah-green/20 bg-falah-cream p-6 flex flex-col justify-between">
+                        <div>
+                            <div class="w-12 h-12 rounded-2xl bg-falah-green text-falah-gold flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-calculator"></i></div>
+                            <h4 class="font-extrabold text-falah-green text-xl mb-3">معايير الرياضيات</h4>
+                            <ul class="space-y-2 text-sm text-slate-700 font-tajawal">
+                                <li>• <strong>الأعداد والعمليات:</strong> الكسور، النسب المئوية، والعمليات الحسابية.</li>
+                                <li>• <strong>الجبر والأنماط:</strong> المتغيرات، المعادلات البسيطة، واستنتاج القواعد.</li>
+                                <li>• <strong>الهندسة والقياس:</strong> خصائص الأشكال الهندسية، المحيط، المساحة، والحجم.</li>
+                                <li>• <strong>البيانات والاحتمالات:</strong> قراءة الرسوم البيانية وحل المشكلات.</li>
+                            </ul>
+                        </div>
+                        <button type="button" onclick="window.openDomainPractice('math')" class="mt-5 w-full py-2.5 rounded-xl bg-falah-greenSoft hover:bg-falah-green text-falah-green hover:text-white font-bold text-sm transition cursor-pointer">
+                            تدرب على أسئلة الرياضيات
+                        </button>
+                    </div>
+
+                    <div class="rounded-2xl border-2 border-falah-gold/30 bg-falah-cream p-6 flex flex-col justify-between">
+                        <div>
+                            <div class="w-12 h-12 rounded-2xl bg-falah-gold text-falah-green flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-flask"></i></div>
+                            <h4 class="font-extrabold text-falah-green text-xl mb-3">معايير العلوم</h4>
+                            <ul class="space-y-2 text-sm text-slate-700 font-tajawal">
+                                <li>• <strong>علوم الحياة:</strong> الخلايا، أجهزة جسم الإنسان، النباتات، والأنظمة البيئية.</li>
+                                <li>• <strong>العلوم الفيزيائية:</strong> حالات المادة، الطاقة وتحولاتها، القوى والحركة.</li>
+                                <li>• <strong>علوم الأرض والفضاء:</strong> الطقس والمناخ، طبقات الأرض، والنظام الشمسي.</li>
+                                <li>• <strong>الاستقصاء العلمي:</strong> صياغة الفرضيات وتفسير نتائج التجارب.</li>
+                            </ul>
+                        </div>
+                        <button type="button" onclick="window.openDomainPractice('science')" class="mt-5 w-full py-2.5 rounded-xl bg-falah-goldSoft hover:bg-falah-gold text-falah-green font-bold text-sm transition cursor-pointer">
+                            تدرب على أسئلة العلوم
+                        </button>
+                    </div>
+
+                    <div class="rounded-2xl border-2 border-falah-green/20 bg-falah-cream p-6 flex flex-col justify-between">
+                        <div>
+                            <div class="w-12 h-12 rounded-2xl bg-falah-green text-falah-gold flex items-center justify-center text-xl mb-4"><i class="fa-solid fa-book-open-reader"></i></div>
+                            <h4 class="font-extrabold text-falah-green text-xl mb-3">معايير القراءة</h4>
+                            <ul class="space-y-2 text-sm text-slate-700 font-tajawal">
+                                <li>• <strong>الفهم الحرفي:</strong> استخراج المعلومات الصريحة وتحديد الفكرة الرئيسة.</li>
+                                <li>• <strong>الفهم التفسيري:</strong> استنتاج معاني المفردات والتراكيب من السياق.</li>
+                                <li>• <strong>الربط والاستنتاج:</strong> تحديد العلاقات السببية والمقارنة بين الأفكار.</li>
+                                <li>• <strong>التقويم والنقد:</strong> التمييز بين الحقيقة والرأي وتحديد مغزى الكاتب.</li>
+                            </ul>
+                        </div>
+                        <button type="button" onclick="window.openDomainPractice('reading')" class="mt-5 w-full py-2.5 rounded-xl bg-falah-greenSoft hover:bg-falah-green text-falah-green hover:text-white font-bold text-sm transition cursor-pointer">
+                            تدرب على أسئلة القراءة
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ********************************************************* -->
+        <!-- القسم الثالث: التدريب التفاعلي وبنك الأسئلة (Training) -->
+        <!-- ********************************************************* -->
+        <section id="section-training" class="tab-section hidden view-animate">
+            <!-- شريط تصفية المجالات وأدوات المعلم -->
+            <div class="bg-white rounded-2xl shadow-md border border-slate-200/90 p-3 sm:p-4 mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-1.5 w-full lg:w-auto">
+                    <button type="button" onclick="window.setTrainingCategory('all')" data-cat="all"
+                        class="domain-filter-btn flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 bg-falah-green text-white shadow-sm cursor-pointer">
+                        <i class="fa-solid fa-layer-group text-falah-goldLight"></i>
+                        <span>الكل</span>
+                        <span id="count-pill-all" class="px-2 py-0.5 rounded-full bg-white/20 text-xs">12</span>
+                    </button>
+
+                    <button type="button" onclick="window.setTrainingCategory('math')" data-cat="math"
+                        class="domain-filter-btn flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 bg-slate-100 text-slate-700 hover:bg-falah-greenSoft cursor-pointer">
+                        <i class="fa-solid fa-calculator text-falah-green"></i>
+                        <span>الرياضيات</span>
+                        <span id="count-pill-math" class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-xs">4</span>
+                    </button>
+
+                    <button type="button" onclick="window.setTrainingCategory('science')" data-cat="science"
+                        class="domain-filter-btn flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 bg-slate-100 text-slate-700 hover:bg-falah-goldSoft cursor-pointer">
+                        <i class="fa-solid fa-flask text-falah-gold"></i>
+                        <span>العلوم</span>
+                        <span id="count-pill-science" class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-xs">4</span>
+                    </button>
+
+                    <button type="button" onclick="window.setTrainingCategory('reading')" data-cat="reading"
+                        class="domain-filter-btn flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 bg-slate-100 text-slate-700 hover:bg-falah-greenSoft cursor-pointer">
+                        <i class="fa-solid fa-book-open-reader text-falah-green"></i>
+                        <span>القراءة</span>
+                        <span id="count-pill-reading" class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-xs">4</span>
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-between lg:justify-end">
+                    <button type="button" onclick="window.toggleTeacherExplain()" id="teacherExplainBtn"
+                        class="px-3 py-2 rounded-xl bg-falah-goldSoft hover:bg-falah-gold/25 text-amber-950 border border-falah-gold/40 text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-chalkboard text-falah-gold"></i>
+                        <span id="teacherExplainLabel">إظهار الشرح للمعلم</span>
+                    </button>
+
+                    <div class="px-3.5 py-2 rounded-xl bg-falah-greenSoft border border-falah-green/20 text-falah-green font-extrabold text-xs sm:text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-trophy text-falah-gold"></i>
+                        <span>المُنجز: <span id="trainingSolvedNum">0</span> / <span id="trainingTotalNum">12</span></span>
+                    </div>
+
+                    <button type="button" onclick="window.resetTrainingRound()"
+                        class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 border border-slate-200 text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-rotate-right"></i>
+                        <span>إعادة الجولة</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- خريطة أرقام الأسئلة -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3.5 mb-5">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-extrabold text-slate-500">خريطة الأسئلة (الأخضر = تم حله • الأزرق/الذهبي = السؤال الحالي):</span>
+                    <span id="trainingPosText" class="text-xs font-extrabold text-falah-green">سؤال 1 من 12</span>
+                </div>
+                <div id="trainingPillsWrap" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <!-- بطاقة السؤال التفاعلي -->
+            <div id="trainingQuestionCard" class="bg-white rounded-3xl shadow-xl border border-slate-200/90 overflow-hidden"></div>
+        </section>
+
+        <!-- ********************************************************* -->
+        <!-- القسم الرابع: مغامرات نافس (التعلم باللعب - مرحلتان) -->
+        <!-- ********************************************************* -->
+        <section id="section-adventures" class="tab-section hidden view-animate space-y-5">
+            <!-- شريط التحكم بالمغامرة -->
+            <div class="bg-white rounded-3xl shadow-lg border border-slate-200/90 p-4 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-14 h-14 rounded-2xl bg-falah-green text-falah-gold flex items-center justify-center text-2xl shadow-md">
+                            <i class="fa-solid fa-compass"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-xl sm:text-2xl font-black text-falah-green">مغامرات نافس — التعلم باللعب في العلوم</h2>
+                            <p class="text-xs sm:text-sm text-slate-600 font-tajawal font-bold">اختر غصناً مضيئاً في غابة المعرفة أو كوكباً في الفضاء للإجابة وكسب الفوانيس وعصا المعرفة!</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200 w-full lg:w-auto">
+                        <button type="button" onclick="window.switchAdventureStage(1)" id="stage-btn-1"
+                            class="flex-1 lg:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 bg-emerald-700 text-white shadow-sm cursor-pointer">
+                            <i class="fa-solid fa-tree text-amber-300"></i>
+                            <span>المرحلة 1: غابة المعرفة 3D (20 سؤالاً)</span>
+                        </button>
+                        <button type="button" onclick="window.switchAdventureStage(2)" id="stage-btn-2"
+                            class="flex-1 lg:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 text-slate-700 hover:bg-white cursor-pointer">
+                            <i class="fa-solid fa-rocket text-indigo-600"></i>
+                            <span>المرحلة 2: رحلة الفضاء (15 سؤالاً)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="px-4 py-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 font-extrabold text-xs sm:text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-fire-flame-curved text-amber-500 text-base"></i>
+                            <span>الفوانيس المكتسبة في الغابة: <span id="lanternCounter" class="text-base text-falah-green">0</span> / 20</span>
+                        </div>
+                        <div class="px-4 py-2 rounded-xl bg-indigo-50 border border-indigo-300 text-indigo-950 font-extrabold text-xs sm:text-sm flex items-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles text-indigo-600 text-base"></i>
+                            <span>عصا المعرفة الفضائية: <span id="wandCounter" class="text-base text-indigo-700">0</span> / 15</span>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="window.resetAdventureAll()"
+                        class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 border border-slate-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-rotate-right"></i>
+                        <span>إعادة المغامرة</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- المرحلة 1: غابة المعرفة ثلاثية الأبعاد (3D) + شريط اختيار سريع 1-20 -->
+            <div id="adv-stage-panel-1" class="bg-slate-900 rounded-3xl shadow-2xl border-4 border-emerald-800/40 overflow-hidden">
+                <div class="bg-emerald-950 text-white px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold border-b border-emerald-700/50">
+                    <span class="flex items-center gap-2">
+                        <i class="fa-solid fa-cube text-amber-300"></i>
+                        <span>انقر على أي بلورة مضيئة في الغابة 3D أو اختر رقم المحطة من الشريط أدناه:</span>
+                    </span>
+                    <div class="flex items-center gap-2">
+                        <span id="forestTreasureLabel" class="text-amber-300 hidden md:inline">اجمع الفوانيس لفتح كنز المعرفة (0/20)</span>
+                        <button type="button" onclick="window.reset3DCamera()"
+                            class="px-3 py-1 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-amber-200 border border-emerald-600 text-xs font-extrabold transition flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-video"></i>
+                            <span>ضبط الكاميرا</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- شريط المحطات الـ 20 السريع -->
+                <div class="bg-emerald-900/95 px-4 py-2.5 border-b border-emerald-700/40 flex items-center gap-2 overflow-x-auto">
+                    <span class="text-xs font-extrabold text-amber-200 shrink-0 ml-1">الأغصان المضيئة (1-20):</span>
+                    <div id="forestQuickStations" class="flex items-center gap-1.5"></div>
+                </div>
+
+                <!-- حاوية مشهد Three.js 3D (أو البديل التفاعلي التلقائي) -->
+                <div id="forest3dContainer" class="bg-gradient-to-b from-sky-900 to-emerald-950 select-none">
+                    <div class="absolute top-3 right-3 z-10 pointer-events-none bg-emerald-950/85 backdrop-blur-xs text-white px-4 py-2 rounded-2xl border-2 border-falah-gold/60 shadow-lg flex items-center gap-2.5 text-xs sm:text-sm font-extrabold">
+                        <i class="fa-solid fa-person-hiking text-falah-gold text-base"></i>
+                        <span id="explorerHudText">المستكشف مستعد لاستكشاف غابة العلوم</span>
+                    </div>
+                    <div class="absolute bottom-3 right-3 z-10 pointer-events-none bg-black/55 text-white px-3.5 py-2 rounded-xl border border-white/15 text-xs font-tajawal">
+                        <span>اسحب لتدوير الغابة 3D • انقر على البلورة المضيئة أو رقم المحطة أعلاه</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- المرحلة 2: رحلة الفضاء والكواكب (15 كوكباً) -->
+            <div id="adv-stage-panel-2" class="hidden bg-slate-950 rounded-3xl shadow-2xl border-4 border-indigo-500/40 overflow-hidden">
+                <div class="bg-indigo-950 text-white px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold border-b border-indigo-500/30">
+                    <span class="flex items-center gap-2">
+                        <i class="fa-solid fa-meteor text-amber-300"></i>
+                        <span>اضغط على أي كوكب في الفضاء ليطير رائد الفضاء إليه ويجيب عن سؤال العلوم ليكسب عصا المعرفة!</span>
+                    </span>
+                    <span id="spaceTrophyLabel" class="text-cyan-300">أكمل الكواكب الـ 15 لفتح الكأس المجري!</span>
+                </div>
+
+                <!-- شريط الكواكب السريع (1-15) -->
+                <div class="bg-indigo-900/80 px-4 py-2.5 border-b border-indigo-500/30 flex items-center gap-2 overflow-x-auto">
+                    <span class="text-xs font-extrabold text-cyan-200 shrink-0 ml-1">محطات الكواكب (1-15):</span>
+                    <div id="spaceQuickStations" class="flex items-center gap-1.5"></div>
+                </div>
+
+                <div class="w-full overflow-x-auto bg-slate-950">
+                    <svg id="spaceSvgScene" viewBox="0 0 1200 540" class="w-full min-w-[760px] h-auto block select-none" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <radialGradient id="deepSpaceGrad" cx="50%" cy="45%" r="70%">
+                                <stop offset="0%" stop-color="#1E1B4B"/>
+                                <stop offset="55%" stop-color="#0F172A"/>
+                                <stop offset="100%" stop-color="#020617"/>
+                            </radialGradient>
+                        </defs>
+                        <rect width="1200" height="540" fill="url(#deepSpaceGrad)"/>
+                        <g fill="#FFFFFF" opacity="0.85">
+                            <circle cx="80" cy="55" r="2"/><circle cx="210" cy="110" r="1.5"/><circle cx="340" cy="48" r="2.5"/>
+                            <circle cx="490" cy="90" r="1.8"/><circle cx="630" cy="45" r="2"/><circle cx="770" cy="105" r="1.5"/>
+                            <circle cx="910" cy="52" r="2.5"/><circle cx="1060" cy="85" r="2"/><circle cx="1150" cy="60" r="1.8"/>
+                            <circle cx="130" cy="330" r="2"/><circle cx="310" cy="465" r="1.8"/><circle cx="520" cy="485" r="2.2"/>
+                            <circle cx="740" cy="475" r="1.5"/><circle cx="960" cy="490" r="2"/><circle cx="1120" cy="435" r="2.5"/>
+                        </g>
+                        <path d="M90,420 Q320,140 600,280 T1110,160" fill="none" stroke="#38BDF8" stroke-width="3" stroke-dasharray="10 10" opacity="0.38"/>
+
+                        <!-- الكأس المجري في نهاية المسار -->
+                        <g id="galacticTrophyGroup" transform="translate(1135, 95)">
+                            <circle cx="0" cy="0" r="34" fill="#FACC15" opacity="0.18"/>
+                            <text x="0" y="10" text-anchor="middle" font-size="34">🏆</text>
+                        </g>
+
+                        <!-- حاوية الكواكب الـ 15 -->
+                        <g id="spacePlanetsContainer"></g>
+
+                        <!-- رائد الفضاء -->
+                        <g id="astronautCharacter" transform="translate(90, 420)" style="transition: transform 0.7s ease-out;">
+                            <g class="astronaut-bob">
+                                <circle cx="0" cy="-10" r="44" fill="#38BDF8" opacity="0.14"/>
+                                <rect x="-21" y="-22" width="42" height="36" rx="10" fill="#CBD5E1"/>
+                                <rect x="-14" y="17" width="11" height="21" rx="5" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2"/>
+                                <rect x="3" y="17" width="11" height="21" rx="5" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2"/>
+                                <rect x="-18" y="-16" width="36" height="35" rx="12" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2"/>
+                                <rect x="-9" y="-6" width="18" height="11" rx="3" fill="#0B3B2E" stroke="#C59B43" stroke-width="1.5"/>
+                                <path d="M-18,-8 L-30,7" stroke="#F8FAFC" stroke-width="8" stroke-linecap="round"/>
+                                <path d="M18,-8 L30,5" stroke="#F8FAFC" stroke-width="8" stroke-linecap="round"/>
+
+                                <!-- عصا المعرفة الفضائية المضيئة -->
+                                <g id="spaceMagicWand" transform="translate(33, 3)" class="hidden">
+                                    <line x1="0" y1="14" x2="10" y2="-16" stroke="#FACC15" stroke-width="4" stroke-linecap="round"/>
+                                    <circle cx="10" cy="-18" r="14" fill="#38BDF8" opacity="0.5"/>
+                                    <polygon points="10,-28 13,-20 21,-18 13,-15 10,-7 7,-15 -1,-18 7,-20" fill="#FEF08A"/>
+                                </g>
+
+                                <circle cx="0" cy="-34" r="22" fill="#E0F2FE" stroke="#94A3B8" stroke-width="3"/>
+                                <circle cx="0" cy="-33" r="15" fill="#FED7AA"/>
+                                <path d="M-15,-35 Q-13,-48 0,-47 Q13,-48 15,-35 Q9,-41 0,-39 Q-9,-41 -15,-35 Z" fill="#1E293B"/>
+                                <circle cx="-5" cy="-33" r="2" fill="#0F172A"/>
+                                <circle cx="5" cy="-33" r="2" fill="#0F172A"/>
+                                <path d="M-4,-26 Q0,-22 4,-26" fill="none" stroke="#9A3412" stroke-width="2" stroke-linecap="round"/>
+                            </g>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+        </section>
+
+        <!-- ********************************************************* -->
+        <!-- القسم الخامس: تحدي نافس (مسابقة ثنائية بـ 30 سؤالاً ومؤقت 30 ثانية) -->
+        <!-- ********************************************************* -->
+        <section id="section-challenge" class="tab-section hidden view-animate space-y-5">
+            <div class="bg-white rounded-3xl shadow-lg border border-slate-200/90 p-4 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-14 h-14 rounded-2xl bg-falah-gold text-falah-green flex items-center justify-center text-2xl shadow-md">
+                            <i class="fa-solid fa-trophy"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-xl sm:text-2xl font-black text-falah-green">تحدي نافس — المنافسة الثنائية في العلوم</h2>
+                            <p class="text-xs sm:text-sm text-slate-600 font-tajawal font-bold">30 سؤالاً علمياً • 30 ثانية لكل سؤال • عدّل اسمي المتنافسين في القائمتين وابدأ التحدي!</p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div id="timerDisplayBox" class="px-5 py-2.5 rounded-2xl bg-emerald-50 border-2 border-emerald-500 text-emerald-900 font-black text-lg sm:text-2xl flex items-center gap-2.5">
+                            <i class="fa-solid fa-stopwatch text-emerald-600"></i>
+                            <span id="timerSecondsText">30</span>
+                            <span class="text-xs font-bold">ثانية</span>
+                        </div>
+
+                        <button type="button" onclick="window.toggleTimerPause()" id="timerPauseBtn"
+                            class="px-4 py-2.5 rounded-xl bg-falah-green hover:bg-falah-greenLight text-white font-bold text-xs sm:text-sm transition flex items-center gap-1.5 cursor-pointer">
+                            <i id="timerPauseIcon" class="fa-solid fa-pause"></i>
+                            <span id="timerPauseText">إيقاف مؤقت</span>
+                        </button>
+
+                        <button type="button" onclick="window.resetChallengeGame()"
+                            class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-600 border border-slate-200 font-bold text-xs sm:text-sm transition flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-rotate-right"></i>
+                            <span>تحدي جديد</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- شريط التقدم المرئي للوقت (30 ثانية) -->
+                <div class="mt-4 w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div id="timerProgressBar" class="h-full bg-emerald-500 transition-all duration-1000" style="width: 100%;"></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <!-- قائمة المتنافس الأول -->
+                <div id="competitor1Card" class="lg:col-span-3 bg-white rounded-3xl shadow-lg border-4 border-falah-green p-5 transition-all">
+                    <div class="flex items-center justify-between mb-3">
+                        <button type="button" onclick="window.selectActiveCompetitor(1)" id="c1TurnTag"
+                            class="px-3 py-1 rounded-full bg-falah-green text-falah-goldLight text-xs font-extrabold cursor-pointer">
+                            <i class="fa-solid fa-bolt"></i> دوره الآن
+                        </button>
+                        <span class="text-xs font-bold text-slate-400">المتنافس 1</span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="c1NameInput" class="block text-[11px] font-bold text-slate-500 mb-1">اسم المتنافس (اضغط للتعديل):</label>
+                        <div class="flex items-center gap-1.5 bg-falah-cream border-2 border-slate-200 focus-within:border-falah-green rounded-xl px-3 py-2">
+                            <i class="fa-solid fa-pen text-falah-gold text-xs"></i>
+                            <input type="text" id="c1NameInput" value="المتنافس الأول" oninput="window.onCompetitorNameChange()"
+                                class="w-full bg-transparent font-black text-falah-green text-base focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="bg-falah-greenSoft rounded-2xl p-4 text-center border border-falah-green/20 mb-4">
+                        <div class="text-xs font-extrabold text-falah-green mb-1">مجموع النقاط</div>
+                        <div id="c1ScoreDisplay" class="text-4xl font-black text-falah-green">0</div>
+                    </div>
+
+                    <div>
+                        <div class="text-xs font-extrabold text-slate-600 mb-2 flex items-center justify-between">
+                            <span>الأسئلة المجابة بنجاح:</span>
+                            <span id="c1CountBadge" class="text-falah-green">0 نقطة</span>
+                        </div>
+                        <ul id="c1HistoryList" class="space-y-1.5 max-h-56 overflow-y-auto pr-1 text-xs font-tajawal">
+                            <li class="text-slate-400 text-center py-3">لم يحصل على نقاط بعد</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- بطاقة السؤال في المنتصف -->
+                <div id="challengeQuestionBox" class="lg:col-span-6 bg-white rounded-3xl shadow-xl border border-slate-200/90 overflow-hidden"></div>
+
+                <!-- قائمة المتنافس الثاني -->
+                <div id="competitor2Card" class="lg:col-span-3 bg-white rounded-3xl shadow-lg border-2 border-slate-200 p-5 transition-all">
+                    <div class="flex items-center justify-between mb-3">
+                        <button type="button" onclick="window.selectActiveCompetitor(2)" id="c2TurnTag"
+                            class="px-3 py-1 rounded-full bg-slate-100 text-slate-500 text-xs font-extrabold cursor-pointer">
+                            في الانتظار (اضغط لاختياره)
+                        </button>
+                        <span class="text-xs font-bold text-slate-400">المتنافس 2</span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="c2NameInput" class="block text-[11px] font-bold text-slate-500 mb-1">اسم المتنافس (اضغط للتعديل):</label>
+                        <div class="flex items-center gap-1.5 bg-falah-cream border-2 border-slate-200 focus-within:border-falah-gold rounded-xl px-3 py-2">
+                            <i class="fa-solid fa-pen text-falah-gold text-xs"></i>
+                            <input type="text" id="c2NameInput" value="المتنافس الثاني" oninput="window.onCompetitorNameChange()"
+                                class="w-full bg-transparent font-black text-falah-green text-base focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="bg-falah-goldSoft rounded-2xl p-4 text-center border border-falah-gold/30 mb-4">
+                        <div class="text-xs font-extrabold text-amber-900 mb-1">مجموع النقاط</div>
+                        <div id="c2ScoreDisplay" class="text-4xl font-black text-amber-800">0</div>
+                    </div>
+
+                    <div>
+                        <div class="text-xs font-extrabold text-slate-600 mb-2 flex items-center justify-between">
+                            <span>الأسئلة المجابة بنجاح:</span>
+                            <span id="c2CountBadge" class="text-amber-800">0 نقطة</span>
+                        </div>
+                        <ul id="c2HistoryList" class="space-y-1.5 max-h-56 overflow-y-auto pr-1 text-xs font-tajawal">
+                            <li class="text-slate-400 text-center py-3">لم يحصل على نقاط بعد</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- 3. التذييل الثابت في أسفل جميع الصفحات -->
+    <!-- ========================================================= -->
+    <footer class="bg-falah-green text-white border-t-4 border-falah-gold py-4 mt-10 shadow-inner">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-center">
+            <div class="flex items-center gap-2 text-xs sm:text-sm text-emerald-100 font-tajawal">
+                <span class="w-2 h-2 rounded-full bg-falah-gold"></span>
+                <span>مدارس الفلاح — منصة التدريب التفاعلية للاختبارات الوطنية (نافس)</span>
+            </div>
+
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-falah-gold/50 text-falah-goldLight font-extrabold text-sm sm:text-base shadow-sm">
+                <i class="fa-solid fa-user-tie text-falah-gold"></i>
+                <span>إعداد المعلم سجاد الدليم</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- 4. نافذة سؤال المغامرة (مغامرات نافس) -->
+    <!-- ========================================================= -->
+    <div id="adventureModal" style="z-index: 9999;"
+        class="fixed inset-0 hidden bg-slate-950/80 backdrop-blur-xs items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full border-4 border-falah-gold overflow-hidden my-auto view-animate">
+            <div id="advModalTopBar" class="bg-emerald-800 text-white px-6 py-4 flex items-center justify-between border-b-2 border-falah-gold">
+                <div class="flex items-center gap-2.5">
+                    <i id="advModalTopIcon" class="fa-solid fa-tree text-amber-300 text-xl"></i>
+                    <h3 id="advModalTopTitle" class="font-extrabold text-lg">سؤال غابة المعرفة</h3>
+                </div>
+                <button type="button" onclick="window.closeAdventureModal()"
+                    class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="advModalContent" class="p-6 sm:p-7"></div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 5. نافذة إضافة سؤال جديد -->
+    <!-- ========================================================= -->
+    <div id="addQuestionModal" style="z-index: 9998;"
+        class="fixed inset-0 hidden bg-slate-900/65 backdrop-blur-xs items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full border-4 border-falah-gold overflow-hidden my-auto view-animate">
+            <div class="bg-falah-green text-white px-6 py-4 flex items-center justify-between border-b-2 border-falah-gold">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-circle-plus text-falah-gold text-xl"></i>
+                    <h3 class="font-extrabold text-lg">إضافة سؤال جديد لبنك أسئلة نافس</h3>
+                </div>
+                <button type="button" onclick="window.closeAddQuestionModal()"
+                    class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="addQuestionForm" onsubmit="window.handleSaveNewQuestion(event)" class="p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-extrabold text-falah-green mb-1.5">المجال الدراسي *</label>
+                        <select id="newQCategory" required
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-falah-green focus:outline-none font-bold text-sm bg-slate-50">
+                            <option value="math">الرياضيات</option>
+                            <option value="science">العلوم</option>
+                            <option value="reading">القراءة (فهم المقروء)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-extrabold text-falah-green mb-1.5">الصف المستهدف</label>
+                        <select id="newQGrade"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-falah-green focus:outline-none font-bold text-sm bg-slate-50">
+                            <option value="عام / مشترك">عام / مشترك</option>
+                            <option value="الصف الثالث الابتدائي">الصف الثالث الابتدائي</option>
+                            <option value="الصف السادس الابتدائي">الصف السادس الابتدائي</option>
+                            <option value="الصف الثالث المتوسط">الصف الثالث المتوسط</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-extrabold text-falah-green mb-1.5">نص قرائي مرفق (اختياري)</label>
+                    <textarea id="newQPassage" rows="2" placeholder="اكتب الفقرة القرائية إن وجدت..."
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-falah-green focus:outline-none text-sm font-tajawal"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-extrabold text-falah-green mb-1.5">نص السؤال *</label>
+                    <textarea id="newQText" rows="2" required placeholder="اكتب نص السؤال بوضوح للطلاب..."
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-falah-green focus:outline-none text-sm font-bold"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-700 mb-1">الخيار الأول (أ) *</label>
+                        <input type="text" id="newQOpt0" required placeholder="أدخل الخيار الأول"
+                            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-falah-green focus:outline-none text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-700 mb-1">الخيار الثاني (ب) *</label>
+                        <input type="text" id="newQOpt1" required placeholder="أدخل الخيار الثاني"
+                            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-falah-green focus:outline-none text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-700 mb-1">الخيار الثالث (ج) *</label>
+                        <input type="text" id="newQOpt2" required placeholder="أدخل الخيار الثالث"
+                            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-falah-green focus:outline-none text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-700 mb-1">الخيار الرابع (د) *</label>
+                        <input type="text" id="newQOpt3" required placeholder="أدخل الخيار الرابع"
+                            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-falah-green focus:outline-none text-sm">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-extrabold text-falah-green mb-1.5">تحديد الإجابة الصحيحة *</label>
+                    <select id="newQCorrect" required
+                        class="w-full px-3.5 py-2.5 rounded-xl border-2 border-emerald-400 bg-emerald-50 font-extrabold text-sm text-emerald-900 focus:outline-none">
+                        <option value="0">الخيار الأول (أ)</option>
+                        <option value="1">الخيار الثاني (ب)</option>
+                        <option value="2">الخيار الثالث (ج)</option>
+                        <option value="3">الخيار الرابع (د)</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-extrabold text-amber-800 mb-1">تلميح ذكي يظهر عند الخطأ</label>
+                        <input type="text" id="newQHint" placeholder="مثال: انتبه لتحويل الوحدات قبل الجمع"
+                            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-falah-gold focus:outline-none text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold text-emerald-800 mb-1">شرح الإجابة الصحيحة (للمعلم)</label>
+                        <input type="text" id="newQExplain" placeholder="مثال: لأن مساحة المستطيل = الطول × العرض"
+                            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-falah-green focus:outline-none text-sm">
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-3">
+                    <button type="button" onclick="window.closeAddQuestionModal()"
+                        class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition cursor-pointer">
+                        إلغاء
+                    </button>
+                    <button type="submit"
+                        class="px-6 py-2.5 rounded-xl bg-falah-green hover:bg-falah-greenLight text-white font-extrabold text-sm shadow-md transition flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-check-circle text-falah-goldLight"></i>
+                        <span>حفظ السؤال في المنصة</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- إشعار عائم (Toast) -->
+    <div id="toastPopup" class="fixed bottom-16 left-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 bg-falah-green text-white border-2 border-falah-gold px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-sm font-bold">
+        <i class="fa-solid fa-circle-check text-falah-gold text-lg"></i>
+        <span id="toastPopupMsg">تمت العملية بنجاح</span>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 6. المنطق البرمجي القياسي المتكامل (بدون ES Module معطِّل) -->
+    <!-- ========================================================= -->
+    <script>
+        (function () {
+            'use strict';
+
+            // ---------------------------------------------------------
+            // أ. بنك الأسئلة الافتراضي للتدريب العام (12 سؤالاً)
+            // ---------------------------------------------------------
+            var BASE_TRAINING_QUESTIONS = [
+                {
+                    id: 'm-1', category: 'math', grade: 'الصف السادس الابتدائي', passage: '',
+                    question: 'اشترى أحمد 3 أقلام بسعر 4 ريالات للقلم الواحد، ودفترين بسعر 7 ريالات للدفتر الواحد. إذا دفع للبائع ورقة نقدية من فئة 50 ريالاً، فكم ريالاً سيعيد له البائع؟',
+                    options: ['24 ريالاً', '26 ريالاً', '28 ريالاً', '36 ريالاً'], correctIndex: 0,
+                    hint: 'احسب أولاً ثمن الأقلام (3 × 4) وثمن الدفاتر (2 × 7)، ثم اجمعهما واطرح الناتج من 50.',
+                    explanation: 'ثمن الأقلام = 12 ريالاً، وثمن الدفاتر = 14 ريالاً. المجموع = 26 ريالاً. الباقي = 50 - 26 = 24 ريالاً.'
+                },
+                {
+                    id: 'm-2', category: 'math', grade: 'الصف السادس الابتدائي', passage: '',
+                    question: 'حديقة مدرسية مستطيلة الشكل طولها 15 متراً وعرضها 8 أمتار، أرادت المدرسة إحاطتها بسياج من جميع الجهات. ما طول السياج اللازم بالمتر؟',
+                    options: ['23 متراً', '46 متراً', '60 متراً', '120 متراً'], correctIndex: 1,
+                    hint: 'إحاطة الحديقة بالسياج تعني حساب (محيط المستطيل) وليس المساحة.',
+                    explanation: 'محيط المستطيل = 2 × (الطول + العرض) = 2 × (15 + 8) = 46 متراً.'
+                },
+                {
+                    id: 'm-3', category: 'math', grade: 'الصف الثالث المتوسط', passage: '',
+                    question: 'في فصل دراسي يضم 25 طالباً، حصل 20 طالباً منهم على تقدير ممتاز في اختبار الرياضيات. ما النسبة المئوية للطلاب الحاصلين على تقدير ممتاز؟',
+                    options: ['20%', '75%', '80%', '85%'], correctIndex: 2,
+                    hint: 'اكتب النسبة على صورة كسر (20 / 25) ثم اضرب البسط والمقام في 4 ليصبح المقام 100.',
+                    explanation: 'النسبة = (20 ÷ 25) × 100 = 80%.'
+                },
+                {
+                    id: 'm-4', category: 'math', grade: 'الصف الثالث الابتدائي', passage: '',
+                    question: 'تأمل النمط العددي التالي: 4 ، 9 ، 15 ، 22 ، ... ما العدد التالي في هذا النمط؟',
+                    options: ['28', '29', '30', '31'], correctIndex: 2,
+                    hint: 'لاحظ مقدار الزيادة بين كل عددين متتاليين: (+5، ثم +6، ثم +7).',
+                    explanation: 'الزيادة تزداد بمقدار 1 في كل خطوة (+5، +6، +7)، لذا نضيف +8 إلى 22 فيكون الناتج 30.'
+                },
+                {
+                    id: 's-1', category: 'science', grade: 'الصف السادس الابتدائي', passage: '',
+                    question: 'أيٌّ من التغيرات التالية يُعدُّ تغيراً كيميائياً ينتج عنه مواد جديدة تختلف في خصائصها عن المادة الأصلية؟',
+                    options: ['انصهار مكعب من الجليد', 'تقطيع ورقة إلى أجزاء صغيرة', 'صدأ مسمار من الحديد', 'ذوبان الملح في الماء'], correctIndex: 2,
+                    hint: 'ابحث عن التغير الذي يغيّر تركيب المادة ولا يمكن إعادتها إلى حالتها الأصلية بسهولة.',
+                    explanation: 'صدأ الحديد تفاعل كيميائي بين الحديد والأكسجين والماء ينتج عنه أكسيد الحديد (مادة جديدة).'
+                },
+                {
+                    id: 's-2', category: 'science', grade: 'الصف السادس الابتدائي', passage: '',
+                    question: 'ما العضية الخلوية المسؤولة عن إنتاج الطاقة في الخلية النباتية والحيوانية وتُسمى «مصنع الطاقة»؟',
+                    options: ['الميتوكندريا', 'الفجوة العصارية', 'الجدار الخلوي', 'البلاستيدات الخضراء'], correctIndex: 0,
+                    hint: 'توجد هذه العضية في كل من الخلية النباتية والحيوانية وتحوّل الغذاء إلى طاقة.',
+                    explanation: 'الميتوكندريا تقوم بعملية التنفس الخلوي لإطلاق الطاقة اللازمة لأنشطة الخلية.'
+                },
+                {
+                    id: 's-3', category: 'science', grade: 'الصف الثالث المتوسط', passage: '',
+                    question: 'عندما يتحرك جسم بسرعة ثابتة في خط مستقيم، فإن محصلة القوى المؤثرة عليه تساوي:',
+                    options: ['أكبر ما يمكن', 'صفراً', 'قوة الجاذبية فقط', 'نصف كتلته'], correctIndex: 1,
+                    hint: 'تذكّر قانون نيوتن الأول للحركة (القصور الذاتي) عند غياب التسارع.',
+                    explanation: 'وفق قانون نيوتن الأول، الجسم المتحرك بسرعة ثابتة وفي خط مستقيم يكون متزناً ومجموع القوى المؤثرة عليه يساوي صفراً.'
+                },
+                {
+                    id: 's-4', category: 'science', grade: 'الصف السادس الابتدائي', passage: '',
+                    question: 'أيٌّ من الكائنات الحية التالية يُصنّف ضمن «المنتجات» في السلسلة الغذائية؟',
+                    options: ['الأرنب', 'الصقر', 'نبات القمح', 'الفطريات'], correctIndex: 2,
+                    hint: 'المنتجات هي كائنات تصنع غذاءها بنفسها باستخدام ضوء الشمس.',
+                    explanation: 'نبات القمح يصنع غذاءه بنفسه عبر عملية البناء الضوئي، لذا يُعد منتجاً أساسياً للغذاء.'
+                },
+                {
+                    id: 'r-1', category: 'reading', grade: 'الصف السادس الابتدائي',
+                    passage: 'تُعدّ الواحات في المملكة العربية السعودية كنوزاً طبيعية وتاريخية؛ إذ وفّرت عبر العصور المياه العذبة والتربة الخصبة في قلب الصحراء، مما جعلها مراكز للاستقرار البشري والزراعة والتبادل التجاري، وتشتهر بإنتاج أجود أنواع التمور في العالم.',
+                    question: 'ما الفكرة الرئيسة التي يتناولها النص السابق؟',
+                    options: ['طرق حفر الآبار الجوفية في المدن الحديثة', 'الأهمية التاريخية والزراعية للواحات في المملكة', 'أنواع النخيل المزروعة في القارات السبع', 'تأثير الرياح الموسمية على حركة السفن'], correctIndex: 1,
+                    hint: 'اختر العبارة الشاملة التي تلخص دور الواحات في الاستقرار والزراعة والتجارة.',
+                    explanation: 'النص يبرز مكانة الواحات بوصفها مراكز تاريخية وزراعية مهمة وفرت المياه والغذاء في المملكة.'
+                },
+                {
+                    id: 'r-2', category: 'reading', grade: 'الصف السادس الابتدائي',
+                    passage: '«إنَّ القراءة ليست مجرد تمرير العين على السطور، بل هي نافذة يطلُّ منها العقل على تجارب الأمم، ومفتاح يوسّع آفاق التفكير، ويزرع في النفس حبّ الاستطلاع والابتكار».',
+                    question: 'ما المقصود بعبارة «توسّع آفاق التفكير» في سياق النص؟',
+                    options: ['تزيد من سرعة القراءة الجهرية فقط', 'تُثري عقل الإنسان بمعارف ورؤى جديدة ومتنوعة', 'تساعد على حفظ أرقام الصفحات بدقة', 'تُقلل من الحاجة إلى الحوار مع الآخرين'], correctIndex: 1,
+                    hint: 'تأمل التشبيه الوارد في النص بأن القراءة «نافذة يطل منها العقل على تجارب الأمم».',
+                    explanation: 'توسيع آفاق التفكير يعني إثراء العقل وتنويع مداركه ومعارفه من خلال الاطلاع على تجارب الآخرين.'
+                },
+                {
+                    id: 'r-3', category: 'reading', grade: 'الصف الثالث المتوسط',
+                    passage: 'حرصت المملكة العربية السعودية على إطلاق مبادرات التشجير وحماية الغطاء النباتي، مثل مبادرة «السعودية الخضراء»، بهدف مكافحة التصحر، وتقليل الانبعاثات الكربونية، وتحسين جودة الحياة للأجيال الحاضرة والمستقبلية.',
+                    question: 'وفقاً للنص، ما العلاقة بين «مبادرات التشجير» و«مكافحة التصحر»؟',
+                    options: ['علاقة تضاد وتناقض', 'علاقة سبب ونتيجة', 'علاقة تشابه في اللفظ فقط', 'لا توجد علاقة بينهما في النص'], correctIndex: 1,
+                    hint: 'اسأل نفسك: لماذا أُطلقت مبادرات التشجير؟ الإجابة توضح نوع العلاقة.',
+                    explanation: 'مبادرات التشجير هي السبب والوسيلة التي تؤدي إلى نتيجة مكافحة التصحر وتحسين البيئة.'
+                },
+                {
+                    id: 'r-4', category: 'reading', grade: 'الصف الثالث الابتدائي',
+                    passage: 'استيقظ خالد مبكراً، ورتّب سريره، وتناول إفطاره الصحي، ثم راجع حقيبته المدرسية ليتأكد من وجود جميع كتبه وأدواته قبل وصول حافلة المدرسة.',
+                    question: 'ما الصفة التي تتضح في سلوك خالد من خلال الفقرة؟',
+                    options: ['التسرع والإهمال', 'التنظيم والانضباط', 'الكسل والتأخير', 'الخوف والتردد'], correctIndex: 1,
+                    hint: 'لاحظ أفعال خالد: استيقظ مبكراً، رتّب سريره، راجع حقيبته قبل موعد الحافلة.',
+                    explanation: 'قيام خالد بترتيب أغراضه والاستعداد المبكر يدل بوضوح على التنظيم والانضباط.'
+                }
+            ];
+
+            // ---------------------------------------------------------
+            // ب. بنك أسئلة العلوم لاختبار نافس (35 سؤالاً متنوعاً)
+            //    - 1..20: المرحلة 1 في مغامرات نافس (غابة المعرفة)
+            //    - 21..35: المرحلة 2 في مغامرات نافس (رحلة الفضاء)
+            //    - 1..30: مسابقة "تحدي نافس"
+            // ---------------------------------------------------------
+            var SCIENCE_BANK = [
+                { question: 'ما الغاز الذي تمتصه النباتات الخضراء للقيام بعملية البناء الضوئي؟', options: ['الأكسجين', 'ثاني أكسيد الكربون', 'النيتروجين', 'الهيدروجين'], correctIndex: 1, hint: 'النبات يأخذ هذا الغاز من الهواء ويُطلق بدلاً منه الأكسجين.', explanation: 'تستخدم النباتات ثاني أكسيد الكربون والماء وضوء الشمس لصنع الغذاء وإطلاق الأكسجين.' },
+                { question: 'أيٌّ من الحالات التالية للمادة لها حجم ثابت وشكل متغير يأخذ شكل الوعاء الذي توضع فيه؟', options: ['الحالة الصلبة', 'الحالة السائلة', 'الحالة الغازية', 'البلازما'], correctIndex: 1, hint: 'فكّر في الماء أو العصير عند سكبه في أكواب مختلفة الشكل.', explanation: 'السوائل لها حجم ثابت، ولكن جزيئاتها تنزلق فوق بعضها فتأخذ شكل الإناء.' },
+                { question: 'ما وحدة قياس القوة في النظام الدولي للوحدات (SI)؟', options: ['الجول', 'النيوتن', 'الواط', 'الباسكال'], correctIndex: 1, hint: 'سُمّيت هذه الوحدة باسم العالم الذي اكتشف قوانين الحركة والجاذبية.', explanation: 'تُقاس القوة بوحدة النيوتن (N) نسبةً إلى العالم إسحاق نيوتن.' },
+                { question: 'أيُّ طبقة من طبقات الأرض تقع في المركز وتتميز بدرجة حرارة وضغط مرتفعين جداً؟', options: ['القشرة الأرضية', 'الستار (الوشاح)', 'اللب الداخلي', 'الغلاف الجوي'], correctIndex: 2, hint: 'هي أعمق جزء في باطن الكرة الأرضية وتتكون أساساً من الحديد والنيكل.', explanation: 'اللب الداخلي هو مركز الأرض ويتكون من الحديد والنيكل الصلب بسبب الضغط الهائل.' },
+                { question: 'ما العملية التي يتحول فيها الماء من الحالة السائلة إلى الحالة الغازية بفعل الحرارة؟', options: ['التكثف', 'التبخر', 'التجمد', 'الانصهار'], correctIndex: 1, hint: 'تحدث هذه العملية لمياه البحار والمحيطات عند سطوع الشمس.', explanation: 'التبخر هو تحول السائل إلى بخار غازي عند اكتساب طاقة حرارية.' },
+                { question: 'أيٌّ من الأجهزة التالية في جسم الإنسان مسؤول عن نقل الأكسجين والغذاء إلى جميع خلايا الجسم؟', options: ['الجهاز الهضمي', 'الجهاز الدوري (الدوران)', 'الجهاز التنفسي', 'الجهاز العصبي'], correctIndex: 1, hint: 'يتكون هذا الجهاز من القلب والأوعية الدموية والدم.', explanation: 'يقوم القلب بضخ الدم عبر الأوعية الدموية لنقل الأكسجين والمغذيات إلى كافة الخلايا.' },
+                { question: 'ماذا يحدث عند تقريب قطبين مغناطيسيين متشابهين (شمالي مع شمالي) من بعضهما؟', options: ['يتجاذبان بقوة', 'يتنافران ويبتعدان', 'يفقدان المغناطيسية', 'ينصهران'], correctIndex: 1, hint: 'القاعدة المغناطيسية تقول: الأقطاب المختلفة تتجاذب والمتشابهة...', explanation: 'الأقطاب المغناطيسية المتشابهة تتنافر، بينما الأقطاب المختلفة تتجاذب.' },
+                { question: 'أيُّ كوكب في المجموعة الشمسية يُعرف باسم «الكوكب الأحمر» بسبب وفرة أكسيد الحديد على سطحه؟', options: ['الزهرة', 'المريخ', 'المشتري', 'عطارد'], correctIndex: 1, hint: 'هو الكوكب الرابع من حيث البعد عن الشمس ويلي كوكب الأرض.', explanation: 'يُسمى المريخ بالكوكب الأحمر لاحتواء تربته وصخوره على نسبة عالية من أكسيد الحديد (الصدأ).' },
+                { question: 'ما المصدر الرئيس للطاقة التي تحرّك دورة الماء في الطبيعة؟', options: ['الرياح', 'الشمس', 'القمر', 'البراكين'], correctIndex: 1, hint: 'تُدفئ هذه النجمة مياه البحار فتتبخر وتتصاعد لتكوّن السحب.', explanation: 'توفر أشعة الشمس الطاقة الحرارية اللازمة لتبخر المياه وبدء دورة الماء.' },
+                { question: 'أيُّ جزء من الزهرة يتحول غالباً إلى ثمرة بعد حدوث التلقيح والإخصاب؟', options: ['البتلات', 'السبلات', 'المبيض', 'السداة'], correctIndex: 2, hint: 'يقع هذا الجزء في قاعدة العضو الأنثوي للزهرة (المتاع) ويحتوي على البويضات.', explanation: 'بعد الإخصاب، ينمو مبيض الزهرة ليكوّن الثمرة التي تحمي البذور بداخلها.' },
+                { question: 'أيٌّ من المواد التالية يُعدُّ موصلاً جيداً للتيار الكهربائي؟', options: ['الخشب الجاف', 'البلاستيك', 'النحاس', 'الزجاج'], correctIndex: 2, hint: 'تُصنع منه أسلاك التوصيل الكهربائي داخل المنازل والأجهزة.', explanation: 'النحاس فلز يسمح بمرور الإلكترونات بسهولة كبيرة، لذا يُستخدم في صناعة الأسلاك.' },
+                { question: 'ما الظاهرة الفلكية التي تحدث عندما يقع القمر بين الشمس والأرض فيحجب ضوء الشمس؟', options: ['خسوف القمر', 'كسوف الشمس', 'المد والجزر', 'تعاقب الفصول'], correctIndex: 1, hint: 'تحدث هذه الظاهرة نهاراً عندما يلقي القمر بظله على الأرض.', explanation: 'كسوف الشمس يحدث عندما يكون القمر في طور المحاق ويقع على استقامة واحدة بين الشمس والأرض.' },
+                { question: 'أيُّ نوع من الصخور يتكون نتيجة تبريد وتصلب الصهارة (الماجما أو اللابة) البركانية؟', options: ['الصخور الرسوبية', 'الصخور النارية', 'الصخور المتحولة', 'الصخور الطباشيرية'], correctIndex: 1, hint: 'اسمها يدل على ارتباطها بالحرارة العالية والبراكين.', explanation: 'الصخور النارية تتكون عندما تبرد الصهارة في باطن الأرض أو اللابة على سطحها.' },
+                { question: 'ما الوظيفة الأساسية للجذور في النباتات الوعائية؟', options: ['صنع الغذاء من الضوء', 'امتصاص الماء والأملاح المعدنية وتثبيت النبات', 'إنتاج حبوب اللقاح', 'جذب الحشرات للتلقيح'], correctIndex: 1, hint: 'تنمو الجذور غالباً تحت سطح التربة وتمتد للبحث عن الرطوبة.', explanation: 'تثبت الجذور النبات في التربة وتمتص الماء والأملاح المعدنية الذائبة.' },
+                { question: 'كم عدد الكروموسومات في الخلية الجسدية الطبيعية للإنسان؟', options: ['23 كروموسوماً', '46 كروموسوماً', '44 كروموسوماً', '64 كروموسوماً'], correctIndex: 1, hint: 'تحتوي على 23 زوجاً من الكروموسومات (نصفها من الأب ونصفها من الأم).', explanation: 'تحتوي الخلية الجسدية للإنسان على 46 كروموسوماً (23 زوجاً).' },
+                { question: 'أيٌّ من التالي يمثل تحولاً للطاقة من طاقة كهربائية إلى طاقة حركية؟', options: ['المصباح الكهربائي', 'المروحة الكهربائية', 'المدفأة الكهربائية', 'البطارية الجافة'], correctIndex: 1, hint: 'فكّر في جهاز يدور ويتحرك عند توصيله بالكهرباء.', explanation: 'المروحة الكهربائية تحوّل الطاقة الكهربائية إلى طاقة حركية لتدوير الشفرات.' },
+                { question: 'ما اسم العملية التي تتخلص فيها النباتات من الماء الزائد على شكل بخار عبر الثغور؟', options: ['النتح', 'التنفس', 'الإنبات', 'التخمر'], correctIndex: 0, hint: 'تحدث هذه العملية عبر فتحات صغيرة في أوراق النبات تُسمى الثغور.', explanation: 'النتح هو فقدان النبات للماء على هيئة بخار عبر ثغور الأوراق مما يساعد في سحب الماء من الجذور.' },
+                { question: 'أيُّ الفيتامينات التالية يُصنّع في جلد الإنسان عند التعرض لأشعة الشمس المعتدلة؟', options: ['فيتامين C', 'فيتامين D', 'فيتامين A', 'فيتامين K'], correctIndex: 1, hint: 'هذا الفيتامين ضروري لامتصاص الكالسيوم وصحة العظام والأسنان.', explanation: 'يساعد ضوء الشمس الجلد على إنتاج فيتامين D المهم لصحة العظام.' },
+                { question: 'ماذا نسمي الحيوانات التي تتغذى على النباتات واللحوم معاً؟', options: ['آكلات الأعشاب', 'آكلات اللحوم', 'القارتة (المتنوعة الغذاء)', 'المحللات'], correctIndex: 2, hint: 'مثل الدب والإنسان، حيث يشمل غذاؤها مصادر نباتية وحيوانية.', explanation: 'الكائنات القارتة تتغذى على المنتجات (النباتات) والمستهلكات (الحيوانات).' },
+                { question: 'ما سبب تعاقب الليل والنهار على كوكب الأرض؟', options: ['دوران الأرض حول الشمس', 'دوران الأرض حول محورها', 'دوران القمر حول الأرض', 'ميل محور الأرض'], correctIndex: 1, hint: 'تستغرق هذه الدورة 24 ساعة تقريباً لإتمام دورة كاملة.', explanation: 'ينتج تعاقب الليل والنهار عن دوران الأرض حول محورها مرة كل 24 ساعة.' },
+                // --- الأسئلة 21 إلى 35 (مرحلة الفضاء + تحدي نافس) ---
+                { question: 'ما أكبر كوكب في المجموعة الشمسية من حيث الحجم والكتلة؟', options: ['زحل', 'المشتري', 'أورانوس', 'نبتون'], correctIndex: 1, hint: 'كوكب غازي عملاق يتميز بالبقعة الحمراء العظيمة.', explanation: 'المشتري هو أضخم كواكب المجموعة الشمسية وتزيد كتلته عن ضعف كتلة بقية الكواكب مجتمعة.' },
+                { question: 'أيُّ كوكب يشتهر بحلقاته الجليدية والصخرية الواضحة واللامعة حوله؟', options: ['عطارد', 'المريخ', 'زحل', 'الزهرة'], correctIndex: 2, hint: 'هو الكوكب السادس من حيث البعد عن الشمس.', explanation: 'يتميز كوكب زحل بنظام حلقات واسع وواضح مكون من قطع الجليد والصخور.' },
+                { question: 'ما اسم النجم الوحيد في مجموعتنا الشمسية الذي يمد الكواكب بالضوء والحرارة؟', options: ['الشعرى اليمانية', 'الشمس', 'سهيل', 'النجم القطبي'], correctIndex: 1, hint: 'تقع في مركز المجموعة الشمسية وتدور حولها الكواكب الثمانية.', explanation: 'الشمس هي النجم المركزي في مجموعتنا الشمسية ومصدر الضوء والحرارة للحياة على الأرض.' },
+                { question: 'ما القوة التي تُبقي الكواكب في مداراتها حول الشمس وتمنعها من الإفلات في الفضاء؟', options: ['القوة المغناطيسية', 'قوة الجاذبية', 'قوة الاحتكاك', 'القوة النووية'], correctIndex: 1, hint: 'قوة تجذب الأجسام ذات الكتل نحو بعضها البعض.', explanation: 'تعمل جاذبية الشمس على إبقاء الكواكب في مداراتها الإهليلجية حولها.' },
+                { question: 'كم يستغرق دوران الأرض دورة كاملة حول الشمس، مما يسبب الفصول الأربعة؟', options: ['24 ساعة', '30 يوماً', '365 يوماً وربع اليوم تقريباً', '7 أيام'], correctIndex: 2, hint: 'تعادل هذه المدة سنة شمسية كاملة.', explanation: 'تكمل الأرض دورتها حول الشمس في 365.25 يوماً تقريباً، ومع ميل محورها تتعاقب الفصول الأربعة.' },
+                { question: 'أيُّ الكواكب التالية يُعدُّ الأقرب إلى الشمس؟', options: ['الزهرة', 'الأرض', 'عطارد', 'المريخ'], correctIndex: 2, hint: 'هو أصغر كواكب المجموعة الشمسية وأسرعها دوراناً حول الشمس.', explanation: 'عطارد هو أقرب كوكب إلى الشمس وأصغر كواكب المجموعة الشمسية.' },
+                { question: 'ما الوحدة المناسبة لقياس المسافات الشاسعة جداً بين النجوم والمجرات في الفضاء؟', options: ['الكيلومتر', 'السنة الضوئية', 'المتر', 'الميل'], correctIndex: 1, hint: 'هي المسافة التي يقطعها الضوء في سنة كاملة.', explanation: 'تُستخدم السنة الضوئية لقياس المسافات الهائلة خارج المجموعة الشمسية.' },
+                { question: 'ما اسم المجرة الحلزونية التي تقع فيها مجموعتنا الشمسية وكوكب الأرض؟', options: ['مجرة المرأة المسلسلة', 'مجرة درب التبانة', 'مجرة السومبريرو', 'مجرة المثلث'], correctIndex: 1, hint: 'تظهر في السماء الصافية ليلاً كشريط أبيض لبني من النجوم.', explanation: 'تقع الأرض والمجموعة الشمسية ضمن مجرة درب التبانة.' },
+                { question: 'لماذا لا ينتقل الصوت في الفضاء الخارجي بين الكواكب؟', options: ['لأن الفضاء بارد جداً', 'لأن الفضاء فراغ ولا يوجد وسط مادي ينقل موجات الصوت', 'لأن الجاذبية تمنع الصوت', 'لأن الضوء أسرع من الصوت'], correctIndex: 1, hint: 'الصوت موجة ميكانيكية تحتاج إلى هواء أو ماء أو مادة صلبة لتنتقل.', explanation: 'الفراغ في الفضاء يخلو من الجزيئات المادية، فلا تستطيع الموجات الصوتية الانتقال فيه.' },
+                { question: 'ما اسم أول رائد فضاء عربي ومسلم صعد إلى الفضاء؟', options: ['الأمير سلطان بن سلمان آل سعود', 'علي القرني', 'ريانة برناوي', 'هزاع المنصوري'], correctIndex: 0, hint: 'انطلق في رحلة المكوك الفضائي ديسكفري عام 1985م.', explanation: 'الأمير سلطان بن سلمان آل سعود هو أول رائد فضاء عربي ومسلم في التاريخ (1985م).' },
+                { question: 'أيُّ الغازات يشكل النسبة الأكبر من الغلاف الجوي لكوكب الأرض (حوالي 78%)؟', options: ['الأكسجين', 'النيتروجين', 'ثاني أكسيد الكربون', 'الأرجون'], correctIndex: 1, hint: 'نسبته تفوق ثلاثة أرباع الهواء الجوي، بينما الأكسجين يشكل 21%.', explanation: 'يشكل غاز النيتروجين نحو 78% من الغلاف الجوي للأرض.' },
+                { question: 'ما التغير في حالة المادة الذي يحدث عند تحول بخار الماء في السحب إلى قطرات مطر سائلة؟', options: ['الانصهار', 'التكثف', 'التسامي', 'التجمد'], correctIndex: 1, hint: 'يحدث عندما يبرد بخار الماء في طبقات الجو العليا.', explanation: 'التكثف هو تحول المادة من الحالة الغازية إلى الحالة السائلة عند فقدان الحرارة.' },
+                { question: 'أيُّ جزء في الجهاز الهضمي يتم فيه امتصاص معظم المواد الغذائية المهضومة ونقلها إلى الدم؟', options: ['المعدة', 'المريء', 'الأمعاء الدقيقة', 'الأمعاء الغليظة'], correctIndex: 2, hint: 'تحتوي جدرانها الداخلية على تراكيب دقيقة تُسمى الخملات لزيادة الامتصاص.', explanation: 'تُعد الأمعاء الدقيقة الموقع الرئيس لاستكمال الهضم وامتصاص المغذيات إلى مجرى الدم.' },
+                { question: 'ما نوع العدسة المستخدمة في تصحيح قصر النظر لدى الإنسان؟', options: ['عدسة محدبة', 'عدسة مقعرة', 'مرآة مستوية', 'منشور زجاجي'], correctIndex: 1, hint: 'تعمل هذه العدسة على تفريق الأشعة الضوئية قليلاً قبل دخولها العين لتقع الصورة على الشبكية.', explanation: 'تُستخدم العدسة المقعرة لتفريق الأشعة الضوئية وعلاج قصر النظر.' },
+                { question: 'ما الجهاز الذي يستخدمه العلماء لرصد الأجرام السماوية البعيدة في الفضاء؟', options: ['المجهر الضوئي', 'التلسكوب (المقراب)', 'البارومتر', 'الترمومتر'], correctIndex: 1, hint: 'يجمع الضوء من الكواكب والنجوم البعيدة لتكبير صورتها.', explanation: 'التلسكوب (المقراب) أداة بصرية تُستخدم لرصد الكواكب والنجوم والمجرات البعيدة.' }
+            ];
+
+            // ---------------------------------------------------------
+            // ج. الحالة العامة والتخزين المحلي (localStorage)
+            // ---------------------------------------------------------
+            var STORAGE_KEY_QUESTIONS = 'alfalah_nafes_custom_questions_v1';
+            var STORAGE_KEY_LOGO = 'alfalah_nafes_custom_logo_v1';
+
+            var customQuestions = [];
+            try {
+                var savedQ = localStorage.getItem(STORAGE_KEY_QUESTIONS);
+                if (savedQ) customQuestions = JSON.parse(savedQ) || [];
+            } catch (e) {}
+
+            var trainingBank = BASE_TRAINING_QUESTIONS.concat(customQuestions);
+            var activeDomain = 'all';
+            var currentTrainingList = trainingBank.slice();
+            var trainingIdx = 0;
+            var trainingState = {};
+            var showTeacherExplain = false;
+            var audioMuted = false;
+
+            // ---------------------------------------------------------
+            // د. نظام المؤثرات الصوتية التفاعلي (Web Audio API)
+            // ---------------------------------------------------------
+            function playSoundEffect(type) {
+                if (audioMuted) return;
+                try {
+                    var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioContextClass) return;
+                    var ctx = new AudioContextClass();
+                    var now = ctx.currentTime;
+
+                    if (type === 'correct') {
+                        var notes = [523.25, 659.25, 783.99, 1046.50];
+                        for (var i = 0; i < notes.length; i++) {
+                            var osc = ctx.createOscillator();
+                            var gain = ctx.createGain();
+                            osc.type = 'triangle';
+                            osc.frequency.setValueAtTime(notes[i], now + i * 0.08);
+                            gain.gain.setValueAtTime(0.001, now + i * 0.08);
+                            gain.gain.linearRampToValueAtTime(0.15, now + i * 0.08 + 0.02);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.38);
+                            osc.connect(gain);
+                            gain.connect(ctx.destination);
+                            osc.start(now + i * 0.08);
+                            osc.stop(now + i * 0.08 + 0.4);
+                        }
+                    } else if (type === 'wrong') {
+                        var oscW = ctx.createOscillator();
+                        var gainW = ctx.createGain();
+                        oscW.type = 'sawtooth';
+                        oscW.frequency.setValueAtTime(210, now);
+                        oscW.frequency.linearRampToValueAtTime(150, now + 0.25);
+                        gainW.gain.setValueAtTime(0.11, now);
+                        gainW.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                        oscW.connect(gainW);
+                        gainW.connect(ctx.destination);
+                        oscW.start(now);
+                        oscW.stop(now + 0.31);
+                    } else if (type === 'step') {
+                        var oscS = ctx.createOscillator();
+                        var gainS = ctx.createGain();
+                        oscS.type = 'sine';
+                        oscS.frequency.setValueAtTime(140, now);
+                        oscS.frequency.exponentialRampToValueAtTime(65, now + 0.08);
+                        gainS.gain.setValueAtTime(0.08, now);
+                        gainS.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                        oscS.connect(gainS);
+                        gainS.connect(ctx.destination);
+                        oscS.start(now);
+                        oscS.stop(now + 0.1);
+                    } else if (type === 'chime') {
+                        var oscC = ctx.createOscillator();
+                        var gainC = ctx.createGain();
+                        oscC.type = 'sine';
+                        oscC.frequency.setValueAtTime(700, now);
+                        oscC.frequency.exponentialRampToValueAtTime(1150, now + 0.2);
+                        gainC.gain.setValueAtTime(0.12, now);
+                        gainC.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+                        oscC.connect(gainC);
+                        gainC.connect(ctx.destination);
+                        oscC.start(now);
+                        oscC.stop(now + 0.25);
+                    } else if (type === 'tick') {
+                        var oscT = ctx.createOscillator();
+                        var gainT = ctx.createGain();
+                        oscT.type = 'sine';
+                        oscT.frequency.setValueAtTime(880, now);
+                        gainT.gain.setValueAtTime(0.06, now);
+                        gainT.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+                        oscT.connect(gainT);
+                        gainT.connect(ctx.destination);
+                        oscT.start(now);
+                        oscT.stop(now + 0.08);
+                    }
+                } catch (e) {}
+            }
+
+            window.toggleAudioMute = function () {
+                audioMuted = !audioMuted;
+                var icon = document.getElementById('audioMuteIcon');
+                if (icon) {
+                    icon.className = audioMuted ? 'fa-solid fa-volume-xmark text-red-300' : 'fa-solid fa-volume-high';
+                }
+                showToastMessage(audioMuted ? 'تم كتم المؤثرات الصوتية' : 'تم تفعيل المؤثرات الصوتية');
+            };
+
+            // ---------------------------------------------------------
+            // هـ. التنقل المضمون بين الأقسام الخمسة
+            // ---------------------------------------------------------
+            window.switchTab = function (tabId) {
+                var sections = document.querySelectorAll('.tab-section');
+                for (var i = 0; i < sections.length; i++) {
+                    sections[i].classList.add('hidden');
+                }
+                var target = document.getElementById('section-' + tabId);
+                if (target) {
+                    target.classList.remove('hidden');
+                }
+
+                var navBtns = document.querySelectorAll('.nav-tab-btn');
+                for (var j = 0; j < navBtns.length; j++) {
+                    var btn = navBtns[j];
+                    if (btn.getAttribute('data-tab') === tabId) {
+                        btn.className = 'nav-tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5 bg-falah-gold text-falah-green shadow-md cursor-pointer';
+                    } else {
+                        btn.className = 'nav-tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center gap-1.5 text-white/90 hover:bg-white/10 cursor-pointer';
+                    }
+                }
+
+                if (tabId !== 'challenge') {
+                    stopChallengeCountdown();
+                } else {
+                    renderChallengeSection();
+                    startChallengeCountdown();
+                }
+
+                if (tabId === 'training') {
+                    renderTrainingSection();
+                } else if (tabId === 'adventures') {
+                    initForest3DSafely();
+                    renderAdventuresSection();
+                }
+
+                try {
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                } catch (e) {
+                    window.scrollTo(0, 0);
+                }
+            };
+
+            window.openDomainPractice = function (domain) {
+                window.switchTab('training');
+                window.setTrainingCategory(domain);
+            };
+
+            // ---------------------------------------------------------
+            // و. منطق قسم التدريب التفاعلي (Training)
+            // ---------------------------------------------------------
+            var DOMAIN_INFO = {
+                math: { label: 'الرياضيات', icon: 'fa-calculator', style: 'bg-falah-greenSoft text-falah-green border-falah-green/20' },
+                science: { label: 'العلوم', icon: 'fa-flask', style: 'bg-falah-goldSoft text-amber-900 border-falah-gold/30' },
+                reading: { label: 'القراءة', icon: 'fa-book-open-reader', style: 'bg-emerald-50 text-emerald-900 border-emerald-200' }
+            };
+
+            function refreshDomainCounts() {
+                var mathCnt = trainingBank.filter(function (q) { return q.category === 'math'; }).length;
+                var sciCnt = trainingBank.filter(function (q) { return q.category === 'science'; }).length;
+                var readCnt = trainingBank.filter(function (q) { return q.category === 'reading'; }).length;
+                document.getElementById('count-pill-all').textContent = trainingBank.length;
+                document.getElementById('count-pill-math').textContent = mathCnt;
+                document.getElementById('count-pill-science').textContent = sciCnt;
+                document.getElementById('count-pill-reading').textContent = readCnt;
+            }
+
+            window.setTrainingCategory = function (cat) {
+                activeDomain = cat;
+                currentTrainingList = cat === 'all'
+                    ? trainingBank.slice()
+                    : trainingBank.filter(function (q) { return q.category === cat; });
+                trainingIdx = 0;
+
+                var filterBtns = document.querySelectorAll('.domain-filter-btn');
+                for (var i = 0; i < filterBtns.length; i++) {
+                    var b = filterBtns[i];
+                    if (b.getAttribute('data-cat') === cat) {
+                        b.className = 'domain-filter-btn flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 bg-falah-green text-white shadow-sm cursor-pointer';
+                    } else {
+                        b.className = 'domain-filter-btn flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 bg-slate-100 text-slate-700 hover:bg-falah-greenSoft cursor-pointer';
+                    }
+                }
+                renderTrainingSection();
+            };
+
+            window.toggleTeacherExplain = function () {
+                showTeacherExplain = !showTeacherExplain;
+                var lbl = document.getElementById('teacherExplainLabel');
+                if (lbl) {
+                    lbl.textContent = showTeacherExplain ? 'إخفاء الشرح للمعلم' : 'إظهار الشرح للمعلم';
+                }
+                renderTrainingSection();
+            };
+
+            window.resetTrainingRound = function () {
+                trainingState = {};
+                trainingIdx = 0;
+                renderTrainingSection();
+                showToastMessage('تمت إعادة ضبط الجولة التدريبية بنجاح!');
+            };
+
+            function renderTrainingSection() {
+                var card = document.getElementById('trainingQuestionCard');
+                var pillsWrap = document.getElementById('trainingPillsWrap');
+                if (!card || !pillsWrap) return;
+
+                var total = currentTrainingList.length;
+                var solvedCount = currentTrainingList.filter(function (q) {
+                    return trainingState[q.id] && trainingState[q.id].solved;
+                }).length;
+
+                document.getElementById('trainingSolvedNum').textContent = solvedCount;
+                document.getElementById('trainingTotalNum').textContent = total;
+                document.getElementById('trainingPosText').textContent = total ? ('سؤال ' + (trainingIdx + 1) + ' من ' + total) : 'لا توجد أسئلة';
+
+                pillsWrap.innerHTML = currentTrainingList.map(function (item, i) {
+                    var st = trainingState[item.id];
+                    var pillClass = 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200';
+                    if (st && st.solved) {
+                        pillClass = 'bg-emerald-600 text-white border-emerald-600';
+                    } else if (st && st.wrongList && st.wrongList.length > 0) {
+                        pillClass = 'bg-amber-100 text-amber-900 border-amber-400';
+                    }
+                    if (i === trainingIdx) {
+                        pillClass += ' ring-2 ring-falah-gold ring-offset-1 font-black';
+                    }
+                    return '<button type="button" onclick="window.goToTrainingIndex(' + i + ')" class="w-9 h-9 rounded-xl border text-xs font-extrabold transition cursor-pointer ' + pillClass + '">' + (st && st.solved ? '✓' : (i + 1)) + '</button>';
+                }).join('');
+
+                if (!total) {
+                    card.innerHTML = '<div class="p-8 text-center text-slate-500 font-bold">لا توجد أسئلة في هذا التصنيف حالياً.</div>';
+                    return;
+                }
+
+                var q = currentTrainingList[trainingIdx];
+                var st = trainingState[q.id] || { solved: false, wrongList: [], showError: false };
+                var meta = DOMAIN_INFO[q.category] || DOMAIN_INFO.math;
+                var letters = ['أ', 'ب', 'ج', 'د'];
+
+                var optionsHtml = q.options.map(function (opt, idx) {
+                    var isCorrect = st.solved && idx === q.correctIndex;
+                    var isWrong = !st.solved && st.wrongList.indexOf(idx) !== -1;
+                    var btnCls = 'border-slate-200 bg-slate-50 hover:bg-falah-greenSoft hover:border-falah-green text-slate-800';
+                    var badgeCls = 'bg-white border-slate-300 text-falah-green';
+                    var rightMark = '';
+
+                    if (isCorrect) {
+                        btnCls = 'border-emerald-600 bg-emerald-50 text-emerald-950 font-black pop-box';
+                        badgeCls = 'bg-emerald-600 border-emerald-600 text-white';
+                        rightMark = '<span class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-check"></i></span>';
+                    } else if (isWrong) {
+                        btnCls = 'border-red-400 bg-red-50 text-red-900';
+                        badgeCls = 'bg-red-500 border-red-500 text-white';
+                        rightMark = '<span class="w-8 h-8 rounded-full bg-red-500 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-xmark"></i></span>';
+                    }
+
+                    return '<button type="button" onclick="window.chooseTrainingOption(' + idx + ')" ' + (st.solved ? 'disabled' : '') +
+                        ' class="w-full text-right p-4 sm:p-5 rounded-2xl border-2 transition flex items-center justify-between gap-3.5 font-bold cursor-pointer ' + btnCls + '">' +
+                        '<div class="flex items-center gap-3.5">' +
+                        '<span class="w-9 h-9 rounded-xl border-2 font-black flex items-center justify-center shrink-0 ' + badgeCls + '">' + letters[idx] + '</span>' +
+                        '<span class="q-option-text text-base sm:text-lg">' + opt + '</span>' +
+                        '</div>' + rightMark +
+                        '</button>';
+                }).join('');
+
+                var feedbackHtml = '';
+                if (st.solved || showTeacherExplain) {
+                    feedbackHtml = '<div class="mt-6 p-5 rounded-2xl bg-emerald-50 border-2 border-emerald-500 text-emerald-950 pop-box">' +
+                        '<div class="font-black text-base sm:text-lg text-emerald-900 mb-1 flex items-center gap-2">' +
+                        '<i class="fa-solid fa-circle-check text-emerald-600"></i>' +
+                        '<span>' + (st.solved ? 'أحسنت! إجابة صحيحة' : 'شرح الإجابة الصحيحة (وضع المعلم): ' + q.options[q.correctIndex]) + '</span>' +
+                        '</div>' +
+                        '<p class="font-tajawal text-sm sm:text-base text-emerald-900">' + (q.explanation || 'إجابة موفقة!') + '</p>' +
+                        '</div>';
+                } else if (st.showError) {
+                    feedbackHtml = '<div class="mt-6 p-5 rounded-2xl bg-red-50 border-2 border-red-400 text-red-950 shake-box">' +
+                        '<div class="font-black text-base text-red-800 mb-1 flex items-center gap-2">' +
+                        '<i class="fa-solid fa-rotate-left text-red-600"></i>' +
+                        '<span>حاول مرة أخرى! الإجابة غير صحيحة</span>' +
+                        '</div>' +
+                        '<p class="font-tajawal text-sm sm:text-base text-red-900"><strong>تلميح:</strong> ' + (q.hint || 'راجع معطيات السؤال بدقة وحاول مجدداً.') + '</p>' +
+                        '</div>';
+                }
+
+                card.innerHTML =
+                    '<div class="bg-falah-cream px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">' +
+                        '<div class="flex items-center gap-2.5">' +
+                            '<span class="px-3.5 py-1 rounded-full border text-xs sm:text-sm font-extrabold flex items-center gap-1.5 ' + meta.style + '">' +
+                                '<i class="fa-solid ' + meta.icon + '"></i><span>' + meta.label + '</span>' +
+                            '</span>' +
+                            '<span class="text-xs font-bold text-slate-500">' + (q.grade || 'اختبارات نافس') + '</span>' +
+                        '</div>' +
+                        '<span class="text-xs sm:text-sm font-extrabold text-falah-green">السؤال ' + (trainingIdx + 1) + ' من ' + total + '</span>' +
+                    '</div>' +
+                    '<div class="p-6 sm:p-8">' +
+                        (q.passage ? (
+                            '<div class="mb-6 p-5 rounded-2xl bg-falah-goldSoft/60 border-r-4 border-falah-gold">' +
+                                '<div class="text-xs font-extrabold text-amber-900 mb-1.5"><i class="fa-solid fa-book-open ml-1"></i>اقرأ النص التالي ثم أجب:</div>' +
+                                '<p class="q-passage font-tajawal text-slate-800 text-base sm:text-lg leading-relaxed">' + q.passage + '</p>' +
+                            '</div>'
+                        ) : '') +
+                        '<h3 class="q-title text-lg sm:text-2xl font-black text-falah-green leading-relaxed mb-6">' + q.question + '</h3>' +
+                        '<div class="grid grid-cols-1 gap-3.5">' + optionsHtml + '</div>' +
+                        feedbackHtml +
+                        '<div class="mt-7 pt-5 border-t border-slate-200 flex items-center justify-between gap-3">' +
+                            '<button type="button" onclick="window.moveTraining(-1)" ' + (trainingIdx === 0 ? 'disabled' : '') +
+                                ' class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 text-slate-800 font-extrabold text-sm flex items-center gap-2 transition cursor-pointer">' +
+                                '<i class="fa-solid fa-arrow-right"></i><span>السؤال السابق</span>' +
+                            '</button>' +
+                            '<button type="button" onclick="window.moveTraining(1)" ' + (trainingIdx >= total - 1 ? 'disabled' : '') +
+                                ' class="px-6 py-2.5 rounded-xl bg-falah-green hover:bg-falah-greenLight disabled:opacity-40 text-white font-extrabold text-sm shadow flex items-center gap-2 transition cursor-pointer">' +
+                                '<span>السؤال التالي</span><i class="fa-solid fa-arrow-left text-falah-goldLight"></i>' +
+                            '</button>' +
+                        '</div>' +
+                    '</div>';
+            }
+
+            window.goToTrainingIndex = function (idx) {
+                trainingIdx = idx;
+                renderTrainingSection();
+            };
+
+            window.moveTraining = function (delta) {
+                var next = trainingIdx + delta;
+                if (next >= 0 && next < currentTrainingList.length) {
+                    trainingIdx = next;
+                    renderTrainingSection();
+                }
+            };
+
+            window.chooseTrainingOption = function (optIdx) {
+                var q = currentTrainingList[trainingIdx];
+                if (!q) return;
+                if (!trainingState[q.id]) {
+                    trainingState[q.id] = { solved: false, wrongList: [], showError: false };
+                }
+                var st = trainingState[q.id];
+                if (st.solved) return;
+
+                if (optIdx === q.correctIndex) {
+                    st.solved = true;
+                    st.showError = false;
+                    playSoundEffect('correct');
+                } else {
+                    if (st.wrongList.indexOf(optIdx) === -1) {
+                        st.wrongList.push(optIdx);
+                    }
+                    st.showError = true;
+                    playSoundEffect('wrong');
+                }
+                renderTrainingSection();
+            };
+
+            // ---------------------------------------------------------
+            // ز. منطق قسم مغامرات نافس (الغابة 3D + الفضاء 15 كوكباً)
+            // ---------------------------------------------------------
+            var advStage = 1;
+            var forestSolved = {};
+            var spaceSolved = {};
+            var activeModalMeta = null;
+            var modalCloseTimer = null;
+
+            // متغيرات مشهد Three.js ثلاثي الأبعاد للغابة
+            var scene3d = null, camera3d = null, renderer3d = null;
+            var explorer3d = null, leftLeg3d = null, rightLeg3d = null, leftArm3d = null, rightArm3d = null;
+            var lantern3dGroup = null, lantern3dLight = null, chestLid3d = null;
+            var crystals3d = [];
+            var is3dReady = false;
+            var targetWalkPos = { x: 0, z: 16 };
+            var pendingForestIdx = null;
+            var stepSoundTick = 0;
+            var orbitYaw = 0, orbitPitch = 0.42, orbitDist = 21;
+            var isDragging3d = false, dragStart = { x: 0, y: 0 }, dragMoved = 0;
+
+            // مواقع الأشجار الـ 20 على جانبي مسار الغابة
+            var FOREST_NODES = [];
+            for (var fn = 0; fn < 20; fn++) {
+                var side = (fn % 2 === 0) ? -1 : 1;
+                var zPos = 14 - fn * 1.85;
+                var pathX = Math.sin(zPos * 0.25) * 1.1;
+                FOREST_NODES.push({
+                    idx: fn,
+                    tx: pathX + side * 3.8,
+                    tz: zPos,
+                    wx: pathX + side * 1.1,
+                    wz: zPos + 0.5
+                });
+            }
+
+            // مواقع الكواكب الـ 15 في المرحلة الثانية (الفضاء)
+            var SPACE_PLANETS = [
+                { idx: 0, qIdx: 20, name: 'عطارد', x: 135, y: 255, r: 22, color: '#94A3B8', ring: false },
+                { idx: 1, qIdx: 21, name: 'الزهرة', x: 235, y: 145, r: 26, color: '#FBBF24', ring: false },
+                { idx: 2, qIdx: 22, name: 'الأرض', x: 340, y: 310, r: 28, color: '#38BDF8', ring: false },
+                { idx: 3, qIdx: 23, name: 'القمر', x: 420, y: 185, r: 19, color: '#E2E8F0', ring: false },
+                { idx: 4, qIdx: 24, name: 'المريخ', x: 510, y: 365, r: 25, color: '#EF4444', ring: false },
+                { idx: 5, qIdx: 25, name: 'سيريس', x: 570, y: 125, r: 20, color: '#A78BFA', ring: false },
+                { idx: 6, qIdx: 26, name: 'المشتري', x: 680, y: 250, r: 35, color: '#F59E0B', ring: false },
+                { idx: 7, qIdx: 27, name: 'آيو', x: 755, y: 120, r: 20, color: '#FDE047', ring: false },
+                { idx: 8, qIdx: 28, name: 'زحل', x: 840, y: 375, r: 29, color: '#EAB308', ring: true },
+                { idx: 9, qIdx: 29, name: 'تيتان', x: 900, y: 215, r: 21, color: '#FB923C', ring: false },
+                { idx: 10, qIdx: 30, name: 'أورانوس', x: 985, y: 115, r: 26, color: '#22D3EE', ring: true },
+                { idx: 11, qIdx: 31, name: 'نبتون', x: 1045, y: 345, r: 26, color: '#3B82F6', ring: false },
+                { idx: 12, qIdx: 32, name: 'تريتون', x: 1120, y: 235, r: 20, color: '#818CF8', ring: false },
+                { idx: 13, qIdx: 33, name: 'بلوتو', x: 255, y: 425, r: 20, color: '#F472B6', ring: false },
+                { idx: 14, qIdx: 34, name: 'المذنب', x: 680, y: 445, r: 21, color: '#34D399', ring: false }
+            ];
+
+            function makeBadgeSpriteTexture(numText, solved) {
+                var c = document.createElement('canvas');
+                c.width = 128;
+                c.height = 128;
+                var ctx = c.getContext('2d');
+                ctx.beginPath();
+                ctx.arc(64, 64, 52, 0, Math.PI * 2);
+                ctx.fillStyle = solved ? '#10B981' : '#FACC15';
+                ctx.fill();
+                ctx.lineWidth = 8;
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.stroke();
+                ctx.fillStyle = solved ? '#FFFFFF' : '#0B3B2E';
+                ctx.font = 'bold 52px Cairo, Tahoma, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(solved ? '✓' : String(numText), 64, 68);
+                return new THREE.CanvasTexture(c);
+            }
+
+            function initForest3DSafely() {
+                var container = document.getElementById('forest3dContainer');
+                if (!container) return;
+
+                if (is3dReady) {
+                    resizeForest3D();
+                    return;
+                }
+
+                try {
+                    if (typeof THREE === 'undefined') {
+                        throw new Error('Three.js not loaded');
+                    }
+                    var w = container.clientWidth || 900;
+                    var h = container.clientHeight || 490;
+
+                    scene3d = new THREE.Scene();
+                    scene3d.background = new THREE.Color(0x87CEEB);
+                    scene3d.fog = new THREE.FogExp2(0x9ED9B8, 0.016);
+
+                    camera3d = new THREE.PerspectiveCamera(48, w / h, 0.1, 160);
+
+                    renderer3d = new THREE.WebGLRenderer({ antialias: true });
+                    renderer3d.setSize(w, h);
+                    renderer3d.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                    container.appendChild(renderer3d.domElement);
+
+                    // الإضاءة
+                    scene3d.add(new THREE.HemisphereLight(0xE0F2FE, 0x14532D, 0.9));
+                    var sunLight = new THREE.DirectionalLight(0xFFFBEB, 1.1);
+                    sunLight.position.set(18, 28, 16);
+                    scene3d.add(sunLight);
+
+                    // أرضية العشب
+                    var ground = new THREE.Mesh(
+                        new THREE.PlaneGeometry(110, 110),
+                        new THREE.MeshStandardMaterial({ color: 0x2E7D32, roughness: 0.9 })
+                    );
+                    ground.rotation.x = -Math.PI / 2;
+                    scene3d.add(ground);
+
+                    // المسار الحجري
+                    var stoneMat = new THREE.MeshStandardMaterial({ color: 0xE7D5A8, roughness: 0.8 });
+                    for (var z = 17; z >= -23; z -= 1.4) {
+                        var cx = Math.sin(z * 0.25) * 1.1;
+                        var stone = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.6, 0.14, 12), stoneMat);
+                        stone.position.set(cx, 0.07, z);
+                        scene3d.add(stone);
+                    }
+
+                    // الأشجار الـ 20 التفاعلية
+                    var trunkMat = new THREE.MeshStandardMaterial({ color: 0x5D3A1A, roughness: 0.9 });
+                    var leafDark = new THREE.MeshStandardMaterial({ color: 0x14532D, roughness: 0.85 });
+                    var leafLight = new THREE.MeshStandardMaterial({ color: 0x16A34A, roughness: 0.8 });
+                    crystals3d = [];
+
+                    for (var i = 0; i < FOREST_NODES.length; i++) {
+                        var node = FOREST_NODES[i];
+                        var tGroup = new THREE.Group();
+                        tGroup.position.set(node.tx, 0, node.tz);
+
+                        var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.62, 3.5, 10), trunkMat);
+                        trunk.position.y = 1.75;
+                        tGroup.add(trunk);
+
+                        var dir = node.tx < 0 ? 1 : -1;
+                        var branch = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 1.85, 8), trunkMat);
+                        branch.position.set(dir * 0.85, 2.5, 0);
+                        branch.rotation.z = -dir * 1.05;
+                        tGroup.add(branch);
+
+                        var c1 = new THREE.Mesh(new THREE.ConeGeometry(2.2, 2.8, 10), leafDark);
+                        c1.position.y = 3.7;
+                        var c2 = new THREE.Mesh(new THREE.ConeGeometry(1.65, 2.4, 10), leafLight);
+                        c2.position.y = 5.1;
+                        tGroup.add(c1, c2);
+
+                        var crystalMat = new THREE.MeshStandardMaterial({
+                            color: 0xFACC15,
+                            emissive: 0xD97706,
+                            emissiveIntensity: 0.65
+                        });
+                        var crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.62, 0), crystalMat);
+                        crystal.position.set(dir * 1.65, 2.75, 0);
+                        crystal.userData = { nodeIdx: node.idx, baseY: 2.75 };
+                        tGroup.add(crystal);
+                        crystals3d.push(crystal);
+
+                        var spriteMat = new THREE.SpriteMaterial({
+                            map: makeBadgeSpriteTexture(node.idx + 1, false),
+                            transparent: true
+                        });
+                        var badge = new THREE.Sprite(spriteMat);
+                        badge.position.set(dir * 1.65, 3.85, 0);
+                        badge.scale.set(1.25, 1.25, 1);
+                        badge.userData = { nodeIdx: node.idx };
+                        crystal.userData.badge = badge;
+                        tGroup.add(badge);
+
+                        scene3d.add(tGroup);
+                    }
+
+                    // صندوق كنز المعرفة الذهبي
+                    var chestGrp = new THREE.Group();
+                    chestGrp.position.set(0, 0, -24);
+                    var chestBase = new THREE.Mesh(
+                        new THREE.BoxGeometry(2.4, 1.2, 1.5),
+                        new THREE.MeshStandardMaterial({ color: 0x78350F })
+                    );
+                    chestBase.position.y = 0.6;
+                    chestLid3d = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.75, 0.75, 2.42, 12, 1, false, 0, Math.PI),
+                        new THREE.MeshStandardMaterial({ color: 0xD97706 })
+                    );
+                    chestLid3d.rotation.z = Math.PI / 2;
+                    chestLid3d.position.y = 1.2;
+                    chestGrp.add(chestBase, chestLid3d);
+                    scene3d.add(chestGrp);
+
+                    // شخصية المستكشف 3D
+                    explorer3d = new THREE.Group();
+                    explorer3d.position.set(0, 0, 16);
+
+                    var skinMat = new THREE.MeshStandardMaterial({ color: 0xFDBA74 });
+                    var shirtMat = new THREE.MeshStandardMaterial({ color: 0x0B3B2E });
+                    var goldMat = new THREE.MeshStandardMaterial({ color: 0xC59B43 });
+                    var pantsMat = new THREE.MeshStandardMaterial({ color: 0x1E3A8A });
+
+                    leftLeg3d = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.85, 0.28), pantsMat);
+                    leftLeg3d.position.set(-0.2, 0.42, 0);
+                    rightLeg3d = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.85, 0.28), pantsMat);
+                    rightLeg3d.position.set(0.2, 0.42, 0);
+
+                    var torso = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.95, 0.45), shirtMat);
+                    torso.position.y = 1.32;
+                    var bag = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.7, 0.3), goldMat);
+                    bag.position.set(0, 1.35, -0.35);
+
+                    leftArm3d = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.78, 0.22), skinMat);
+                    leftArm3d.position.set(-0.52, 1.35, 0);
+                    rightArm3d = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.78, 0.22), skinMat);
+                    rightArm3d.position.set(0.52, 1.35, 0);
+
+                    // الفانوس المضيء في يد المستكشف
+                    lantern3dGroup = new THREE.Group();
+                    lantern3dGroup.position.set(0, -0.45, 0.22);
+                    lantern3dGroup.visible = false;
+                    var lGlass = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.16, 0.16, 0.34, 10),
+                        new THREE.MeshBasicMaterial({ color: 0xFEF08A })
+                    );
+                    lantern3dLight = new THREE.PointLight(0xFACC15, 2.2, 9);
+                    lantern3dGroup.add(lGlass, lantern3dLight);
+                    rightArm3d.add(lantern3dGroup);
+
+                    var head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 16), skinMat);
+                    head.position.y = 2.18;
+                    var hat = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.08, 16), goldMat);
+                    hat.position.y = 2.48;
+
+                    explorer3d.add(leftLeg3d, rightLeg3d, torso, bag, leftArm3d, rightArm3d, head, hat);
+                    scene3d.add(explorer3d);
+
+                    // أحداث التدوير والنقر على البلورات
+                    var domEl = renderer3d.domElement;
+                    var raycaster = new THREE.Raycaster();
+                    var pointerVec = new THREE.Vector2();
+
+                    domEl.addEventListener('pointerdown', function (e) {
+                        isDragging3d = true;
+                        dragStart = { x: e.clientX, y: e.clientY };
+                        dragMoved = 0;
+                    });
+
+                    window.addEventListener('pointermove', function (e) {
+                        if (!isDragging3d) return;
+                        var dx = e.clientX - dragStart.x;
+                        var dy = e.clientY - dragStart.y;
+                        dragMoved += Math.hypot(dx, dy);
+                        orbitYaw -= dx * 0.0065;
+                        orbitPitch = Math.max(0.18, Math.min(1.05, orbitPitch + dy * 0.005));
+                        dragStart = { x: e.clientX, y: e.clientY };
+                    });
+
+                    window.addEventListener('pointerup', function (e) {
+                        if (!isDragging3d) return;
+                        isDragging3d = false;
+                        if (dragMoved < 8 && advStage === 1) {
+                            var modal = document.getElementById('adventureModal');
+                            if (modal && !modal.classList.contains('hidden')) return;
+                            var rect = domEl.getBoundingClientRect();
+                            pointerVec.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                            pointerVec.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+                            raycaster.setFromCamera(pointerVec, camera3d);
+
+                            var targets = [];
+                            for (var k = 0; k < crystals3d.length; k++) {
+                                targets.push(crystals3d[k]);
+                                if (crystals3d[k].userData.badge) targets.push(crystals3d[k].userData.badge);
+                            }
+                            var hits = raycaster.intersectObjects(targets, false);
+                            if (hits.length > 0 && typeof hits[0].object.userData.nodeIdx === 'number') {
+                                window.triggerForestStation(hits[0].object.userData.nodeIdx);
+                            }
+                        }
+                    });
+
+                    window.addEventListener('resize', resizeForest3D);
+                    is3dReady = true;
+                    loopForest3D();
+                } catch (err) {
+                    // بديل بصري أنيق في حال عدم توفر WebGL
+                    is3dReady = false;
+                    container.innerHTML =
+                        '<div class="h-full flex flex-col items-center justify-center p-6 text-center text-white">' +
+                        '<div class="text-5xl mb-3">🌲👦🏮</div>' +
+                        '<h3 class="text-xl font-black text-amber-300 mb-2">غابة المعرفة التفاعلية (20 محطة في العلوم)</h3>' +
+                        '<p class="text-sm text-emerald-100 max-w-md font-tajawal">اختر أي رقم من شريط الأغصان المضيئة (1 إلى 20) في الأعلى لبدء التحدي وكسب الفوانيس المضيئة!</p>' +
+                        '</div>';
+                }
+            }
+
+            function resizeForest3D() {
+                var container = document.getElementById('forest3dContainer');
+                if (!container || !renderer3d || !camera3d) return;
+                var w = container.clientWidth || 900;
+                var h = container.clientHeight || 490;
+                camera3d.aspect = w / h;
+                camera3d.updateProjectionMatrix();
+                renderer3d.setSize(w, h);
+            }
+
+            window.reset3DCamera = function () {
+                orbitYaw = 0;
+                orbitPitch = 0.42;
+                orbitDist = 21;
+                showToastMessage('تمت إعادة ضبط الكاميرا ثلاثية الأبعاد');
+            };
+
+            function loopForest3D() {
+                requestAnimationFrame(loopForest3D);
+                if (!is3dReady || !renderer3d || !scene3d || !camera3d) return;
+                var advSec = document.getElementById('section-adventures');
+                if (!advSec || advSec.classList.contains('hidden') || advStage !== 1) return;
+
+                var t = performance.now() * 0.002;
+                for (var i = 0; i < crystals3d.length; i++) {
+                    crystals3d[i].rotation.y = t * 1.3 + i;
+                    crystals3d[i].position.y = crystals3d[i].userData.baseY + Math.sin(t * 2 + i) * 0.14;
+                }
+
+                if (explorer3d) {
+                    var dx = targetWalkPos.x - explorer3d.position.x;
+                    var dz = targetWalkPos.z - explorer3d.position.z;
+                    var dist = Math.hypot(dx, dz);
+                    var lanternCount = Object.keys(forestSolved).length;
+
+                    if (dist > 0.15) {
+                        explorer3d.position.x += (dx / dist) * 0.18;
+                        explorer3d.position.z += (dz / dist) * 0.18;
+                        explorer3d.rotation.y = Math.atan2(dx, dz);
+
+                        var swing = Math.sin(t * 9) * 0.65;
+                        leftLeg3d.rotation.x = swing;
+                        rightLeg3d.rotation.x = -swing;
+                        leftArm3d.rotation.x = -swing * 0.7;
+                        rightArm3d.rotation.x = lanternCount > 0 ? -0.65 : swing * 0.7;
+
+                        stepSoundTick--;
+                        if (stepSoundTick <= 0) {
+                            playSoundEffect('step');
+                            stepSoundTick = 15;
+                        }
+                    } else {
+                        leftLeg3d.rotation.x = 0;
+                        rightLeg3d.rotation.x = 0;
+                        leftArm3d.rotation.x = 0;
+                        rightArm3d.rotation.x = lanternCount > 0 ? -0.75 : 0;
+
+                        if (pendingForestIdx !== null) {
+                            var idxToOpen = pendingForestIdx;
+                            pendingForestIdx = null;
+                            var node = FOREST_NODES[idxToOpen];
+                            explorer3d.rotation.y = Math.atan2(node.tx - explorer3d.position.x, node.tz - explorer3d.position.z);
+                            playSoundEffect('chime');
+                            openAdventureQuestion(1, idxToOpen, idxToOpen, 'غابة المعرفة 3D — غصن الشجرة رقم (' + (idxToOpen + 1) + ' من 20)');
+                        }
+                    }
+
+                    var camX = explorer3d.position.x + Math.sin(orbitYaw) * orbitDist * Math.cos(orbitPitch);
+                    var camY = 2.4 + Math.sin(orbitPitch) * orbitDist;
+                    var camZ = explorer3d.position.z + Math.cos(orbitYaw) * orbitDist * Math.cos(orbitPitch);
+
+                    camera3d.position.x += (camX - camera3d.position.x) * 0.08;
+                    camera3d.position.y += (camY - camera3d.position.y) * 0.08;
+                    camera3d.position.z += (camZ - camera3d.position.z) * 0.08;
+                    camera3d.lookAt(explorer3d.position.x, 2.0, explorer3d.position.z - 2.5);
+                }
+
+                renderer3d.render(scene3d, camera3d);
+            }
+
+            window.switchAdventureStage = function (stageNum) {
+                advStage = stageNum;
+                var p1 = document.getElementById('adv-stage-panel-1');
+                var p2 = document.getElementById('adv-stage-panel-2');
+                var b1 = document.getElementById('stage-btn-1');
+                var b2 = document.getElementById('stage-btn-2');
+
+                if (stageNum === 1) {
+                    p1.classList.remove('hidden');
+                    p2.classList.add('hidden');
+                    b1.className = 'flex-1 lg:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 bg-emerald-700 text-white shadow-sm cursor-pointer';
+                    b2.className = 'flex-1 lg:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 text-slate-700 hover:bg-white cursor-pointer';
+                    initForest3DSafely();
+                } else {
+                    p1.classList.add('hidden');
+                    p2.classList.remove('hidden');
+                    b2.className = 'flex-1 lg:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 bg-indigo-700 text-white shadow-sm cursor-pointer';
+                    b1.className = 'flex-1 lg:flex-none px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition flex items-center justify-center gap-2 text-slate-700 hover:bg-white cursor-pointer';
+                }
+                renderAdventuresSection();
+            };
+
+            function renderAdventuresSection() {
+                var lanternCount = Object.keys(forestSolved).length;
+                var wandCount = Object.keys(spaceSolved).length;
+                document.getElementById('lanternCounter').textContent = lanternCount;
+                document.getElementById('wandCounter').textContent = wandCount;
+
+                // شريط المحطات الـ 20 في الغابة
+                var fPills = document.getElementById('forestQuickStations');
+                if (fPills) {
+                    fPills.innerHTML = FOREST_NODES.map(function (n) {
+                        var done = !!forestSolved[n.idx];
+                        var cls = done
+                            ? 'bg-emerald-500 text-white border-emerald-300'
+                            : 'bg-amber-400/20 hover:bg-amber-400 text-amber-200 hover:text-slate-950 border-amber-400/40';
+                        return '<button type="button" onclick="window.triggerForestStation(' + n.idx + ')" class="w-8 h-8 rounded-lg border text-xs font-black shrink-0 transition cursor-pointer ' + cls + '">' + (done ? '✓' : (n.idx + 1)) + '</button>';
+                    }).join('');
+                }
+
+                // تحديث البلورات والفانوس في المشهد ثلاثي الأبعاد
+                if (is3dReady && crystals3d.length) {
+                    for (var i = 0; i < crystals3d.length; i++) {
+                        var done3d = !!forestSolved[i];
+                        crystals3d[i].material.color.setHex(done3d ? 0x10B981 : 0xFACC15);
+                        crystals3d[i].material.emissive.setHex(done3d ? 0x059669 : 0xD97706);
+                        if (crystals3d[i].userData.badge) {
+                            crystals3d[i].userData.badge.material.map = makeBadgeSpriteTexture(i + 1, done3d);
+                            crystals3d[i].userData.badge.material.needsUpdate = true;
+                        }
+                    }
+                    if (lantern3dGroup) {
+                        lantern3dGroup.visible = lanternCount > 0;
+                        if (lantern3dLight) lantern3dLight.intensity = 1.6 + lanternCount * 0.14;
+                    }
+                    if (chestLid3d) {
+                        chestLid3d.rotation.x = (lanternCount === 20) ? -0.7 : 0;
+                    }
+                }
+
+                var tLabel = document.getElementById('forestTreasureLabel');
+                var hudText = document.getElementById('explorerHudText');
+                if (tLabel) {
+                    tLabel.textContent = (lanternCount === 20)
+                        ? '🎉 مبروك! فتحت كنز المعرفة! انتقل للمرحلة 2 (الفضاء)'
+                        : ('اجمع الفوانيس لفتح كنز المعرفة (' + lanternCount + '/20)');
+                }
+                if (hudText) {
+                    hudText.textContent = (lanternCount === 20)
+                        ? '🏆 أتممت الأشجار العشرين وفتحت كنز المعرفة!'
+                        : (lanternCount > 0 ? ('يحمل المستكشف فانوس المعرفة المضيء (' + lanternCount + '/20)') : 'انقر على أي بلورة مضيئة أو رقم محطة للتحرك');
+                }
+
+                // شريط الكواكب الـ 15 في الفضاء
+                var sPills = document.getElementById('spaceQuickStations');
+                if (sPills) {
+                    sPills.innerHTML = SPACE_PLANETS.map(function (p) {
+                        var done = !!spaceSolved[p.idx];
+                        var cls = done
+                            ? 'bg-emerald-500 text-white border-emerald-300'
+                            : 'bg-cyan-400/20 hover:bg-cyan-400 text-cyan-200 hover:text-slate-950 border-cyan-400/40';
+                        return '<button type="button" onclick="window.triggerSpacePlanet(' + p.idx + ')" class="px-2.5 h-8 rounded-lg border text-xs font-black shrink-0 transition cursor-pointer ' + cls + '">' + (done ? '✓ ' : '') + (p.idx + 1) + '. ' + p.name + '</button>';
+                    }).join('');
+                }
+
+                // رسم الكواكب في SVG الفضاء
+                var planetsWrap = document.getElementById('spacePlanetsContainer');
+                if (planetsWrap) {
+                    planetsWrap.innerHTML = SPACE_PLANETS.map(function (p) {
+                        var done = !!spaceSolved[p.idx];
+                        return '<g class="planet-node" transform="translate(' + p.x + ', ' + p.y + ')" onclick="window.triggerSpacePlanet(' + p.idx + ')">' +
+                            (p.ring ? '<ellipse cx="0" cy="0" rx="' + (p.r + 14) + '" ry="8" fill="none" stroke="#FDE047" stroke-width="3" opacity="0.75" transform="rotate(-18)"/>' : '') +
+                            '<circle cx="0" cy="0" r="' + (p.r + 6) + '" fill="' + (done ? '#10B981' : p.color) + '" opacity="0.25"/>' +
+                            '<circle cx="0" cy="0" r="' + p.r + '" fill="' + (done ? '#10B981' : p.color) + '" stroke="#FFFFFF" stroke-width="2.5"/>' +
+                            '<text x="0" y="5" text-anchor="middle" fill="#0F172A" font-family="Cairo, Tahoma, sans-serif" font-weight="900" font-size="13">' + (done ? '✓' : (p.idx + 1)) + '</text>' +
+                            '<text x="0" y="' + (p.r + 17) + '" text-anchor="middle" fill="#E0F2FE" font-family="Cairo, Tahoma, sans-serif" font-weight="800" font-size="12">' + p.name + '</text>' +
+                            '</g>';
+                    }).join('');
+                }
+
+                var wandEl = document.getElementById('spaceMagicWand');
+                if (wandEl) {
+                    if (wandCount > 0) wandEl.classList.remove('hidden');
+                    else wandEl.classList.add('hidden');
+                }
+                var spaceTrophy = document.getElementById('spaceTrophyLabel');
+                if (spaceTrophy) {
+                    spaceTrophy.textContent = (wandCount === 15)
+                        ? '🏆 رائع! حصلت على الكأس المجري وأتممت جميع الكواكب!'
+                        : ('أكمل الكواكب الـ 15 لفتح الكأس المجري (' + wandCount + '/15)');
+                }
+            }
+
+            window.triggerForestStation = function (nodeIdx) {
+                var node = FOREST_NODES[nodeIdx];
+                if (!node) return;
+                if (!is3dReady || !explorer3d) {
+                    playSoundEffect('chime');
+                    openAdventureQuestion(1, nodeIdx, nodeIdx, 'غابة المعرفة — غصن الشجرة رقم (' + (nodeIdx + 1) + ' من 20)');
+                    return;
+                }
+                var dist = Math.hypot(node.wx - explorer3d.position.x, node.wz - explorer3d.position.z);
+                if (dist <= 0.25) {
+                    playSoundEffect('chime');
+                    openAdventureQuestion(1, nodeIdx, nodeIdx, 'غابة المعرفة 3D — غصن الشجرة رقم (' + (nodeIdx + 1) + ' من 20)');
+                } else {
+                    targetWalkPos = { x: node.wx, z: node.wz };
+                    pendingForestIdx = nodeIdx;
+                    var hud = document.getElementById('explorerHudText');
+                    if (hud) hud.textContent = '🚶 يسير المستكشف نحو الشجرة رقم (' + (nodeIdx + 1) + ')...';
+                }
+            };
+
+            window.triggerSpacePlanet = function (planetIdx) {
+                var planet = SPACE_PLANETS[planetIdx];
+                if (!planet) return;
+                var astro = document.getElementById('astronautCharacter');
+                if (astro) {
+                    var tx = Math.max(70, planet.x - 48);
+                    var ty = Math.min(475, Math.max(85, planet.y + 12));
+                    astro.setAttribute('transform', 'translate(' + tx + ', ' + ty + ')');
+                }
+                playSoundEffect('chime');
+                openAdventureQuestion(2, planetIdx, planet.qIdx, 'مغامرة الفضاء — كوكب ' + planet.name + ' (' + (planetIdx + 1) + ' من 15)');
+            };
+
+            function openAdventureQuestion(stage, nodeIdx, qIdx, titleText) {
+                clearTimeout(modalCloseTimer);
+                activeModalMeta = { stage: stage, nodeIdx: nodeIdx, qIdx: qIdx, solved: false };
+                var q = SCIENCE_BANK[qIdx];
+                if (!q) return;
+
+                var modal = document.getElementById('adventureModal');
+                var topBar = document.getElementById('advModalTopBar');
+                var topIcon = document.getElementById('advModalTopIcon');
+                var topTitle = document.getElementById('advModalTopTitle');
+                var content = document.getElementById('advModalContent');
+
+                if (stage === 1) {
+                    topBar.className = 'bg-emerald-800 text-white px-6 py-4 flex items-center justify-between border-b-2 border-falah-gold';
+                    topIcon.className = 'fa-solid fa-tree text-amber-300 text-xl';
+                } else {
+                    topBar.className = 'bg-indigo-900 text-white px-6 py-4 flex items-center justify-between border-b-2 border-cyan-400';
+                    topIcon.className = 'fa-solid fa-rocket text-cyan-300 text-xl';
+                }
+                topTitle.textContent = titleText;
+
+                var letters = ['أ', 'ب', 'ج', 'د'];
+                var optsHtml = q.options.map(function (opt, i) {
+                    return '<button type="button" id="adv-choice-' + i + '" onclick="window.selectAdventureChoice(' + i + ')"' +
+                        ' class="adv-choice-btn w-full text-right p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-falah-greenSoft hover:border-falah-green transition flex items-center gap-3.5 font-bold text-slate-800 cursor-pointer">' +
+                        '<span class="w-9 h-9 rounded-xl bg-white border-2 border-slate-300 text-falah-green font-black flex items-center justify-center shrink-0">' + letters[i] + '</span>' +
+                        '<span class="text-base sm:text-lg">' + opt + '</span>' +
+                        '</button>';
+                }).join('');
+
+                content.innerHTML =
+                    '<h4 class="text-lg sm:text-xl font-black text-falah-green leading-relaxed mb-5">' + q.question + '</h4>' +
+                    '<div class="grid grid-cols-1 gap-3">' + optsHtml + '</div>' +
+                    '<div id="advModalFeedback" class="mt-5"></div>';
+
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+
+            window.selectAdventureChoice = function (chosenIdx) {
+                if (!activeModalMeta || activeModalMeta.solved) return;
+                var q = SCIENCE_BANK[activeModalMeta.qIdx];
+                if (!q) return;
+
+                var feedbackEl = document.getElementById('advModalFeedback');
+                if (chosenIdx === q.correctIndex) {
+                    activeModalMeta.solved = true;
+                    playSoundEffect('correct');
+
+                    var btns = document.querySelectorAll('.adv-choice-btn');
+                    for (var i = 0; i < btns.length; i++) {
+                        btns[i].disabled = true;
+                        if (i === q.correctIndex) {
+                            btns[i].className = 'adv-choice-btn w-full text-right p-4 rounded-2xl border-2 border-emerald-600 bg-emerald-50 text-emerald-950 flex items-center justify-between gap-3.5 font-black pop-box';
+                            btns[i].innerHTML += '<span class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-check"></i></span>';
+                        }
+                    }
+
+                    if (activeModalMeta.stage === 1) {
+                        forestSolved[activeModalMeta.nodeIdx] = true;
+                    } else {
+                        spaceSolved[activeModalMeta.nodeIdx] = true;
+                    }
+                    renderAdventuresSection();
+
+                    var isStage1Complete = (activeModalMeta.stage === 1 && Object.keys(forestSolved).length === 20);
+                    var msgTitle = activeModalMeta.stage === 1
+                        ? '🎉 رائع! إجابة صحيحة — كسبت فانوساً مضيئاً وتقدمت نحو كنز المعرفة!'
+                        : '🚀 مذهل! إجابة صحيحة — حصل رائد الفضاء على عصا المعرفة المضيئة!';
+
+                    var nextBtn = isStage1Complete
+                        ? '<button type="button" onclick="window.closeAdventureModal(); window.switchAdventureStage(2);" class="mt-3 px-5 py-2.5 rounded-xl bg-indigo-700 hover:bg-indigo-600 text-white font-extrabold text-sm shadow cursor-pointer">الانتقال إلى المرحلة الثانية: الفضاء 🚀</button>'
+                        : '<button type="button" onclick="window.closeAdventureModal()" class="mt-3 px-5 py-2.5 rounded-xl bg-falah-green hover:bg-falah-greenLight text-white font-extrabold text-sm shadow cursor-pointer">متابعة المغامرة</button>';
+
+                    feedbackEl.innerHTML =
+                        '<div class="p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-500 text-emerald-950 pop-box">' +
+                        '<div class="font-black text-base sm:text-lg text-emerald-900 mb-1">' + msgTitle + '</div>' +
+                        '<p class="font-tajawal text-sm sm:text-base text-emerald-800">' + q.explanation + '</p>' +
+                        nextBtn +
+                        '</div>';
+
+                    if (!isStage1Complete) {
+                        modalCloseTimer = setTimeout(function () {
+                            window.closeAdventureModal();
+                        }, 1500);
+                    }
+                } else {
+                    playSoundEffect('wrong');
+                    var wrongBtn = document.getElementById('adv-choice-' + chosenIdx);
+                    if (wrongBtn) {
+                        wrongBtn.className = 'adv-choice-btn w-full text-right p-4 rounded-2xl border-2 border-red-400 bg-red-50 text-red-900 flex items-center gap-3.5 font-bold shake-box';
+                    }
+                    feedbackEl.innerHTML =
+                        '<div class="p-4 rounded-2xl bg-red-50 border-2 border-red-400 text-red-950 shake-box">' +
+                        '<div class="font-black text-base text-red-800 mb-1">حاول مرة أخرى! الإجابة غير صحيحة</div>' +
+                        '<p class="font-tajawal text-sm text-red-900"><strong>تلميح:</strong> ' + q.hint + '</p>' +
+                        '</div>';
+                }
+            };
+
+            window.closeAdventureModal = function () {
+                clearTimeout(modalCloseTimer);
+                var modal = document.getElementById('adventureModal');
+                if (modal) {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }
+            };
+
+            window.resetAdventureAll = function () {
+                forestSolved = {};
+                spaceSolved = {};
+                targetWalkPos = { x: 0, z: 16 };
+                pendingForestIdx = null;
+                if (explorer3d) {
+                    explorer3d.position.set(0, 0, 16);
+                    explorer3d.rotation.y = 0;
+                }
+                var astro = document.getElementById('astronautCharacter');
+                if (astro) astro.setAttribute('transform', 'translate(90, 420)');
+                renderAdventuresSection();
+                showToastMessage('تمت إعادة ضبط مغامرات نافس من البداية!');
+            };
+
+            // ---------------------------------------------------------
+            // ح. منطق قسم تحدي نافس (30 سؤالاً + متنافسان + مؤقت 30 ثانية)
+            // ---------------------------------------------------------
+            var CHALLENGE_BANK = SCIENCE_BANK.slice(0, 30);
+            var chIdx = 0;
+            var activePlayer = 1;
+            var c1Points = 0;
+            var c2Points = 0;
+            var c1Logs = [];
+            var c2Logs = [];
+            var timeRemaining = 30;
+            var timerHandle = null;
+            var timerPaused = false;
+            var chQuestionLocked = false;
+            var chMatchEnded = false;
+
+            window.onCompetitorNameChange = function () {
+                renderChallengeSection();
+            };
+
+            window.selectActiveCompetitor = function (playerNum) {
+                if (chMatchEnded) return;
+                activePlayer = playerNum;
+                renderChallengeSection();
+            };
+
+            function startChallengeCountdown() {
+                stopChallengeCountdown();
+                if (chMatchEnded || chQuestionLocked || timerPaused) return;
+                timerHandle = setInterval(function () {
+                    if (timerPaused || chQuestionLocked || chMatchEnded) return;
+                    timeRemaining--;
+                    updateCountdownUi();
+                    if (timeRemaining <= 5 && timeRemaining > 0) {
+                        playSoundEffect('tick');
+                    }
+                    if (timeRemaining <= 0) {
+                        stopChallengeCountdown();
+                        onChallengeTimeUp();
+                    }
+                }, 1000);
+            }
+
+            function stopChallengeCountdown() {
+                if (timerHandle) {
+                    clearInterval(timerHandle);
+                    timerHandle = null;
+                }
+            }
+
+            function updateCountdownUi() {
+                var box = document.getElementById('timerDisplayBox');
+                var txt = document.getElementById('timerSecondsText');
+                var bar = document.getElementById('timerProgressBar');
+                if (!box || !txt || !bar) return;
+
+                txt.textContent = timeRemaining;
+                var pct = Math.max(0, (timeRemaining / 30) * 100);
+                bar.style.width = pct + '%';
+
+                if (timeRemaining > 15) {
+                    box.className = 'px-5 py-2.5 rounded-2xl bg-emerald-50 border-2 border-emerald-500 text-emerald-900 font-black text-lg sm:text-2xl flex items-center gap-2.5';
+                    bar.className = 'h-full bg-emerald-500 transition-all duration-1000';
+                } else if (timeRemaining > 5) {
+                    box.className = 'px-5 py-2.5 rounded-2xl bg-amber-50 border-2 border-amber-500 text-amber-900 font-black text-lg sm:text-2xl flex items-center gap-2.5';
+                    bar.className = 'h-full bg-amber-500 transition-all duration-1000';
+                } else {
+                    box.className = 'px-5 py-2.5 rounded-2xl bg-red-50 border-2 border-red-500 text-red-700 font-black text-lg sm:text-2xl flex items-center gap-2.5 animate-pulse';
+                    bar.className = 'h-full bg-red-500 transition-all duration-1000';
+                }
+            }
+
+            window.toggleTimerPause = function () {
+                timerPaused = !timerPaused;
+                var icon = document.getElementById('timerPauseIcon');
+                var text = document.getElementById('timerPauseText');
+                if (timerPaused) {
+                    stopChallengeCountdown();
+                    icon.className = 'fa-solid fa-play';
+                    text.textContent = 'استئناف الوقت';
+                } else {
+                    startChallengeCountdown();
+                    icon.className = 'fa-solid fa-pause';
+                    text.textContent = 'إيقاف مؤقت';
+                }
+            };
+
+            function onChallengeTimeUp() {
+                chQuestionLocked = true;
+                playSoundEffect('wrong');
+                var q = CHALLENGE_BANK[chIdx];
+                var name = activePlayer === 1
+                    ? (document.getElementById('c1NameInput').value.trim() || 'المتنافس الأول')
+                    : (document.getElementById('c2NameInput').value.trim() || 'المتنافس الثاني');
+
+                var fb = document.getElementById('challengeFeedbackArea');
+                if (fb) {
+                    fb.innerHTML =
+                        '<div class="p-4 rounded-2xl bg-amber-50 border-2 border-amber-500 text-amber-950 shake-box">' +
+                        '<div class="font-black text-base text-amber-900 mb-1">⏰ انتهى الوقت (30 ثانية) على ' + name + '!</div>' +
+                        '<p class="font-tajawal text-sm text-amber-900 mb-3">الإجابة الصحيحة هي: <strong>' + q.options[q.correctIndex] + '</strong></p>' +
+                        '<button type="button" onclick="window.nextChallengeTurn()" class="px-5 py-2 rounded-xl bg-falah-green text-white font-extrabold text-sm cursor-pointer">السؤال التالي للمتنافس الآخر ←</button>' +
+                        '</div>';
+                }
+                var btns = document.querySelectorAll('.ch-opt-btn');
+                for (var i = 0; i < btns.length; i++) {
+                    btns[i].disabled = true;
+                    if (i === q.correctIndex) {
+                        btns[i].className = 'ch-opt-btn w-full text-right p-4 rounded-2xl border-2 border-emerald-600 bg-emerald-50 text-emerald-950 flex items-center justify-between gap-3 font-black';
+                    }
+                }
+            }
+
+            function renderChallengeSection() {
+                var c1Name = (document.getElementById('c1NameInput') && document.getElementById('c1NameInput').value.trim()) || 'المتنافس الأول';
+                var c2Name = (document.getElementById('c2NameInput') && document.getElementById('c2NameInput').value.trim()) || 'المتنافس الثاني';
+
+                var c1Card = document.getElementById('competitor1Card');
+                var c2Card = document.getElementById('competitor2Card');
+                var c1Tag = document.getElementById('c1TurnTag');
+                var c2Tag = document.getElementById('c2TurnTag');
+
+                if (!chMatchEnded) {
+                    if (activePlayer === 1) {
+                        c1Card.className = 'lg:col-span-3 bg-white rounded-3xl shadow-xl border-4 border-falah-green p-5 transition-all';
+                        c2Card.className = 'lg:col-span-3 bg-white rounded-3xl shadow-md border-2 border-slate-200 p-5 opacity-85 transition-all';
+                        c1Tag.className = 'px-3 py-1 rounded-full bg-falah-green text-falah-goldLight text-xs font-extrabold cursor-pointer';
+                        c1Tag.innerHTML = '<i class="fa-solid fa-bolt"></i> دوره الآن';
+                        c2Tag.className = 'px-3 py-1 rounded-full bg-slate-100 text-slate-500 text-xs font-extrabold cursor-pointer';
+                        c2Tag.textContent = 'في الانتظار (اضغط لاختياره)';
+                    } else {
+                        c2Card.className = 'lg:col-span-3 bg-white rounded-3xl shadow-xl border-4 border-falah-gold p-5 transition-all';
+                        c1Card.className = 'lg:col-span-3 bg-white rounded-3xl shadow-md border-2 border-slate-200 p-5 opacity-85 transition-all';
+                        c2Tag.className = 'px-3 py-1 rounded-full bg-falah-gold text-falah-green text-xs font-extrabold cursor-pointer';
+                        c2Tag.innerHTML = '<i class="fa-solid fa-bolt"></i> دوره الآن';
+                        c1Tag.className = 'px-3 py-1 rounded-full bg-slate-100 text-slate-500 text-xs font-extrabold cursor-pointer';
+                        c1Tag.textContent = 'في الانتظار (اضغط لاختياره)';
+                    }
+                }
+
+                document.getElementById('c1ScoreDisplay').textContent = c1Points;
+                document.getElementById('c2ScoreDisplay').textContent = c2Points;
+                document.getElementById('c1CountBadge').textContent = c1Points + ' نقطة';
+                document.getElementById('c2CountBadge').textContent = c2Points + ' نقطة';
+
+                document.getElementById('c1HistoryList').innerHTML = c1Logs.length
+                    ? c1Logs.map(function (it) { return '<li class="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold flex items-center justify-between"><span>✓ سؤال ' + it.num + '</span><span>+1 نقطة</span></li>'; }).join('')
+                    : '<li class="text-slate-400 text-center py-3">لم يحصل على نقاط بعد</li>';
+
+                document.getElementById('c2HistoryList').innerHTML = c2Logs.length
+                    ? c2Logs.map(function (it) { return '<li class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-950 font-bold flex items-center justify-between"><span>✓ سؤال ' + it.num + '</span><span>+1 نقطة</span></li>'; }).join('')
+                    : '<li class="text-slate-400 text-center py-3">لم يحصل على نقاط بعد</li>';
+
+                var centerBox = document.getElementById('challengeQuestionBox');
+                if (!centerBox) return;
+
+                if (chMatchEnded) {
+                    stopChallengeCountdown();
+                    var winBanner = c1Points > c2Points
+                        ? ('🏆 البطل الفائز: ' + c1Name + ' (' + c1Points + ' نقطة)')
+                        : (c2Points > c1Points
+                            ? ('🏆 البطل الفائز: ' + c2Name + ' (' + c2Points + ' نقطة)')
+                            : ('🤝 تعادل رائع بين ' + c1Name + ' و ' + c2Name + ' (' + c1Points + ' نقطة)'));
+
+                    centerBox.innerHTML =
+                        '<div class="p-8 sm:p-10 text-center bg-gradient-to-b from-falah-goldSoft to-white">' +
+                            '<div class="w-20 h-20 rounded-3xl bg-falah-gold text-falah-green flex items-center justify-center text-4xl mx-auto mb-4 shadow-lg"><i class="fa-solid fa-crown"></i></div>' +
+                            '<span class="px-4 py-1 rounded-full bg-falah-green text-falah-goldLight text-xs font-extrabold">نهاية تحدي نافس (30 سؤالاً)</span>' +
+                            '<h3 class="text-2xl sm:text-3xl font-black text-falah-green mt-4 mb-3">' + winBanner + '</h3>' +
+                            '<p class="font-tajawal text-slate-600 text-base mb-6">أداء علمي متميز يعكس الاستعداد الرائع لاختبارات نافس الوطنية.</p>' +
+                            '<button type="button" onclick="window.resetChallengeGame()" class="px-7 py-3.5 rounded-2xl bg-falah-green hover:bg-falah-greenLight text-white font-extrabold text-base shadow-lg cursor-pointer">' +
+                                '<i class="fa-solid fa-rotate-right ml-2 text-falah-goldLight"></i><span>بدء تحدي جديد</span>' +
+                            '</button>' +
+                        '</div>';
+                    return;
+                }
+
+                var q = CHALLENGE_BANK[chIdx];
+                var currentName = activePlayer === 1 ? c1Name : c2Name;
+                var letters = ['أ', 'ب', 'ج', 'د'];
+                updateCountdownUi();
+
+                var optsHtml = q.options.map(function (opt, i) {
+                    return '<button type="button" id="ch-btn-' + i + '" onclick="window.answerChallengeOption(' + i + ')"' +
+                        ' class="ch-opt-btn w-full text-right p-4 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-falah-greenSoft hover:border-falah-green transition flex items-center gap-3.5 font-bold text-slate-800 cursor-pointer">' +
+                        '<span class="w-9 h-9 rounded-xl bg-white border-2 border-slate-300 text-falah-green font-black flex items-center justify-center shrink-0">' + letters[i] + '</span>' +
+                        '<span class="q-option-text text-base sm:text-lg">' + opt + '</span>' +
+                        '</button>';
+                }).join('');
+
+                centerBox.innerHTML =
+                    '<div class="bg-falah-green text-white px-6 py-4 flex flex-wrap items-center justify-between gap-2 border-b-2 border-falah-gold">' +
+                        '<span class="font-extrabold text-sm sm:text-base flex items-center gap-2">' +
+                            '<i class="fa-solid fa-flask text-falah-goldLight"></i><span>سؤال العلوم (' + (chIdx + 1) + ' من 30)</span>' +
+                        '</span>' +
+                        '<span class="px-3.5 py-1 rounded-full bg-falah-gold text-falah-green text-xs sm:text-sm font-black">الدور على: ' + currentName + '</span>' +
+                    '</div>' +
+                    '<div class="p-6 sm:p-7">' +
+                        '<h3 class="q-title text-lg sm:text-2xl font-black text-falah-green leading-relaxed mb-6">' + q.question + '</h3>' +
+                        '<div class="grid grid-cols-1 gap-3">' + optsHtml + '</div>' +
+                        '<div id="challengeFeedbackArea" class="mt-5"></div>' +
+                    '</div>';
+            }
+
+            window.answerChallengeOption = function (chosenIdx) {
+                if (chQuestionLocked || chMatchEnded) return;
+                chQuestionLocked = true;
+                stopChallengeCountdown();
+
+                var q = CHALLENGE_BANK[chIdx];
+                var c1Name = document.getElementById('c1NameInput').value.trim() || 'المتنافس الأول';
+                var c2Name = document.getElementById('c2NameInput').value.trim() || 'المتنافس الثاني';
+                var currentName = activePlayer === 1 ? c1Name : c2Name;
+                var fb = document.getElementById('challengeFeedbackArea');
+
+                var btns = document.querySelectorAll('.ch-opt-btn');
+                for (var i = 0; i < btns.length; i++) {
+                    btns[i].disabled = true;
+                    if (i === q.correctIndex) {
+                        btns[i].className = 'ch-opt-btn w-full text-right p-4 rounded-2xl border-2 border-emerald-600 bg-emerald-50 text-emerald-950 flex items-center justify-between gap-3 font-black pop-box';
+                        btns[i].innerHTML += '<span class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-check"></i></span>';
+                    } else if (i === chosenIdx && chosenIdx !== q.correctIndex) {
+                        btns[i].className = 'ch-opt-btn w-full text-right p-4 rounded-2xl border-2 border-red-400 bg-red-50 text-red-900 flex items-center gap-3 font-bold shake-box';
+                    }
+                }
+
+                if (chosenIdx === q.correctIndex) {
+                    playSoundEffect('correct');
+                    if (activePlayer === 1) {
+                        c1Points++;
+                        c1Logs.unshift({ num: chIdx + 1 });
+                    } else {
+                        c2Points++;
+                        c2Logs.unshift({ num: chIdx + 1 });
+                    }
+
+                    document.getElementById('c1ScoreDisplay').textContent = c1Points;
+                    document.getElementById('c2ScoreDisplay').textContent = c2Points;
+                    document.getElementById('c1CountBadge').textContent = c1Points + ' نقطة';
+                    document.getElementById('c2CountBadge').textContent = c2Points + ' نقطة';
+
+                    var targetList = activePlayer === 1 ? document.getElementById('c1HistoryList') : document.getElementById('c2HistoryList');
+                    var logs = activePlayer === 1 ? c1Logs : c2Logs;
+                    var itemStyle = activePlayer === 1 ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-950';
+                    targetList.innerHTML = logs.map(function (it) {
+                        return '<li class="p-2 rounded-lg border font-bold flex items-center justify-between ' + itemStyle + '"><span>✓ سؤال ' + it.num + '</span><span>+1 نقطة</span></li>';
+                    }).join('');
+
+                    fb.innerHTML =
+                        '<div class="p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-500 text-emerald-950 pop-box">' +
+                        '<div class="font-black text-base sm:text-lg text-emerald-900 mb-1">✓ أحسنت يا ' + currentName + '! +1 نقطة أُضيفت لقائمتك</div>' +
+                        '<p class="font-tajawal text-sm text-emerald-800 mb-3">' + q.explanation + '</p>' +
+                        '<button type="button" onclick="window.nextChallengeTurn()" class="px-5 py-2.5 rounded-xl bg-falah-green hover:bg-falah-greenLight text-white font-extrabold text-sm shadow cursor-pointer">' +
+                        (chIdx < 29 ? 'انتقال الدور للسؤال التالي ←' : 'عرض النتيجة النهائية 🏆') +
+                        '</button></div>';
+                } else {
+                    playSoundEffect('wrong');
+                    fb.innerHTML =
+                        '<div class="p-4 rounded-2xl bg-red-50 border-2 border-red-400 text-red-950 shake-box">' +
+                        '<div class="font-black text-base text-red-800 mb-1">✕ إجابة غير صحيحة يا ' + currentName + '</div>' +
+                        '<p class="font-tajawal text-sm text-red-900 mb-3">الإجابة الصحيحة هي: <strong>' + q.options[q.correctIndex] + '</strong> — ' + q.explanation + '</p>' +
+                        '<button type="button" onclick="window.nextChallengeTurn()" class="px-5 py-2.5 rounded-xl bg-falah-green hover:bg-falah-greenLight text-white font-extrabold text-sm shadow cursor-pointer">' +
+                        (chIdx < 29 ? 'انتقال الدور للسؤال التالي ←' : 'عرض النتيجة النهائية 🏆') +
+                        '</button></div>';
+                }
+            };
+
+            window.nextChallengeTurn = function () {
+                if (chIdx < 29) {
+                    chIdx++;
+                    activePlayer = (activePlayer === 1) ? 2 : 1;
+                    chQuestionLocked = false;
+                    timeRemaining = 30;
+                    timerPaused = false;
+                    renderChallengeSection();
+                    startChallengeCountdown();
+                } else {
+                    chMatchEnded = true;
+                    renderChallengeSection();
+                }
+            };
+
+            window.resetChallengeGame = function () {
+                stopChallengeCountdown();
+                chIdx = 0;
+                activePlayer = 1;
+                c1Points = 0;
+                c2Points = 0;
+                c1Logs = [];
+                c2Logs = [];
+                timeRemaining = 30;
+                timerPaused = false;
+                chQuestionLocked = false;
+                chMatchEnded = false;
+                renderChallengeSection();
+                startChallengeCountdown();
+                showToastMessage('تم بدء تحدي جديد من 30 سؤالاً!');
+            };
+
+            // ---------------------------------------------------------
+            // ط. إضافة الأسئلة + تخصيص الشعار + أدوات السبورة الذكية
+            // ---------------------------------------------------------
+            window.openAddQuestionModal = function () {
+                var m = document.getElementById('addQuestionModal');
+                if (m) {
+                    m.classList.remove('hidden');
+                    m.classList.add('flex');
+                }
+            };
+
+            window.closeAddQuestionModal = function () {
+                var m = document.getElementById('addQuestionModal');
+                if (m) {
+                    m.classList.add('hidden');
+                    m.classList.remove('flex');
+                }
+            };
+
+            window.handleSaveNewQuestion = function (e) {
+                if (e && e.preventDefault) e.preventDefault();
+                var newQ = {
+                    id: 'custom-' + Date.now(),
+                    category: document.getElementById('newQCategory').value,
+                    grade: document.getElementById('newQGrade').value,
+                    passage: document.getElementById('newQPassage').value.trim(),
+                    question: document.getElementById('newQText').value.trim(),
+                    options: [
+                        document.getElementById('newQOpt0').value.trim(),
+                        document.getElementById('newQOpt1').value.trim(),
+                        document.getElementById('newQOpt2').value.trim(),
+                        document.getElementById('newQOpt3').value.trim()
+                    ],
+                    correctIndex: Number(document.getElementById('newQCorrect').value),
+                    hint: document.getElementById('newQHint').value.trim(),
+                    explanation: document.getElementById('newQExplain').value.trim()
+                };
+
+                customQuestions.push(newQ);
+                try {
+                    localStorage.setItem(STORAGE_KEY_QUESTIONS, JSON.stringify(customQuestions));
+                } catch (err) {}
+
+                trainingBank = BASE_TRAINING_QUESTIONS.concat(customQuestions);
+                refreshDomainCounts();
+                window.setTrainingCategory(activeDomain);
+                trainingIdx = Math.max(0, currentTrainingList.length - 1);
+                renderTrainingSection();
+
+                document.getElementById('addQuestionForm').reset();
+                window.closeAddQuestionModal();
+                window.switchTab('training');
+                showToastMessage('تمت إضافة السؤال بنجاح! يمكنك تصدير الملف لمشاركته مع المعلمين.');
+            };
+
+            window.uploadSchoolLogo = function (event) {
+                var file = event.target.files && event.target.files[0];
+                if (!file) return;
+                var reader = new FileReader();
+                reader.onload = function (ev) {
+                    var dataUrl = ev.target.result;
+                    applyCustomLogoSrc(dataUrl);
+                    try {
+                        localStorage.setItem(STORAGE_KEY_LOGO, dataUrl);
+                    } catch (err) {}
+                    showToastMessage('تم تحديث شعار المدرسة وحفظه بنجاح!');
+                };
+                reader.readAsDataURL(file);
+            };
+
+            function applyCustomLogoSrc(src) {
+                if (!src) return;
+                var introImg = document.getElementById('introLogoImg');
+                var introSvg = document.getElementById('introLogoSvg');
+                var headerImg = document.getElementById('headerLogoImg');
+                var headerSvg = document.getElementById('headerLogoSvg');
+                if (introImg && introSvg) {
+                    introImg.src = src;
+                    introImg.classList.remove('hidden');
+                    introSvg.classList.add('hidden');
+                }
+                if (headerImg && headerSvg) {
+                    headerImg.src = src;
+                    headerImg.classList.remove('hidden');
+                    headerSvg.classList.add('hidden');
+                }
+            }
+
+            window.toggleFontZoom = function () {
+                document.body.classList.toggle('smartboard-zoom');
+                var zoomed = document.body.classList.contains('smartboard-zoom');
+                var btn = document.getElementById('fontZoomBtn');
+                if (btn) {
+                    btn.innerHTML = zoomed
+                        ? '<i class="fa-solid fa-magnifying-glass-minus text-falah-gold"></i>'
+                        : '<i class="fa-solid fa-magnifying-glass-plus"></i>';
+                }
+                showToastMessage(zoomed ? 'تم تكبير الخط للسبورة الذكية' : 'تمت استعادة حجم الخط القياسي');
+            };
+
+            window.toggleFullscreenMode = function () {
+                if (!document.fullscreenElement) {
+                    if (document.documentElement.requestFullscreen) {
+                        document.documentElement.requestFullscreen().catch(function () {});
+                    }
+                } else {
+                    if (document.exitFullscreen) {
+                        document.exitFullscreen().catch(function () {});
+                    }
+                }
+            };
+
+            window.copyShareUrl = function () {
+                var url = window.location.href;
+                var inp = document.createElement('input');
+                inp.value = url;
+                document.body.appendChild(inp);
+                inp.select();
+                try {
+                    document.execCommand('copy');
+                } catch (e) {}
+                document.body.removeChild(inp);
+                showToastMessage('تم نسخ رابط المنصة! الصقه في الواتساب أو متصفح السبورة الذكية.');
+            };
+
+            window.exportHtmlFile = function () {
+                var fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+                var blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+                var url = URL.createObjectURL(blob);
+                var link = document.createElement('a');
+                link.href = url;
+                link.download = 'index.html';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+                showToastMessage('تم تنزيل ملف index.html محدثاً بجميع الأسئلة المضافة!');
+            };
+
+            function showToastMessage(msg) {
+                var popup = document.getElementById('toastPopup');
+                var txt = document.getElementById('toastPopupMsg');
+                if (!popup || !txt) return;
+                txt.textContent = msg;
+                popup.classList.remove('translate-y-24', 'opacity-0');
+                clearTimeout(window._toastHideTimer);
+                window._toastHideTimer = setTimeout(function () {
+                    popup.classList.add('translate-y-24', 'opacity-0');
+                }, 3400);
+            }
+
+            // ---------------------------------------------------------
+            // ي. التهيئة الفورية عند جاهزية الصفحة (DOMContentLoaded)
+            // ---------------------------------------------------------
+            function bootPlatform() {
+                try {
+                    var savedLogo = localStorage.getItem(STORAGE_KEY_LOGO);
+                    if (savedLogo) applyCustomLogoSrc(savedLogo);
+                } catch (e) {}
+
+                refreshDomainCounts();
+                renderTrainingSection();
+                renderAdventuresSection();
+                renderChallengeSection();
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', bootPlatform);
+            } else {
+                bootPlatform();
+            }
+        })();
+    </script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, collection, addDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAE_dbLbYdmv2fppTi5_UEuUHikxRDbSzc",
+    authDomain: "nafes-alfalah-b6869.firebaseapp.com",
+    projectId: "nafes-alfalah-b6869",
+    storageBucket: "nafes-alfalah-b6869.firebasestorage.app",
+    messagingSenderId: "855812948504",
+    appId: "1:855812948504:web:f6d14bd1a2f68bd5e6f96d"
+  measurementId: "G-MWBSC877EH"
+
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  window.nafesCloud = { db, collection, addDoc, onSnapshot, query, orderBy };
+</script>
+</body>
+</html>
